@@ -87,6 +87,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
 .obj{position:absolute;pointer-events:none;-webkit-user-drag:none;transform:translate(-50%,-100%)}
+/* o trem foi desenhado mais "deitado" que o trilho: o skew deixa as rodas na mesma inclinação do trilho */
+.trem{transform:translate(-50%,-100%) skewY(-9.5deg);transform-origin:50% 76%}
 .placa{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;cursor:pointer}
 .placa img{display:block;pointer-events:none;-webkit-user-drag:none}
 .placa .tx{position:absolute;left:50%;transform:translate(-50%,-50%) rotate(6deg);text-align:center;font-weight:900;color:#5a2e00;line-height:1.05;pointer-events:none;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.6)}
@@ -587,13 +589,13 @@ function desenharTrem(){
   const im=document.createElement('img');im.className='trem obj';im.id='trem';im.src='img-trem.webp';im.draggable=false;im.style.width=TREM_W+'px';
   mundo.appendChild(im);posicionarTrem(TREM.s);
 }
-const TREM_W=300,TREM_H=191;
+const TREM_W=300,TREM_H=191,TREM_DY=48;
 const PARK=34.5;
 const TREM={s:PARK,busy:false};
 function posicionarTrem(s){
   const im=$('trem');if(!im)return;
   const q=isoXY(COL_TRILHO+0.05,s);
-  im.style.left=q.x+'px';im.style.top=(q.y+30)+'px';im.style.zIndex=zDe(COL_TRILHO,s)+1;
+  im.style.left=q.x+'px';im.style.top=(q.y+TREM_DY)+'px';im.style.zIndex=zDe(COL_TRILHO,s)+1;
   im.style.display=(s<-14||s>92)?'none':'block';
 }
 function puffFumaca(){
@@ -601,7 +603,7 @@ function puffFumaca(){
   const q=isoXY(COL_TRILHO+0.05,TREM.s);
   const f=document.createElement('img');f.className='fum';f.src='img-fumaca'+(1+Math.floor(Math.random()*5))+'.webp';
   f.style.width=(30+Math.random()*16)+'px';
-  f.style.left=(q.x+0.385*TREM_W)+'px';f.style.top=(q.y+30-TREM_H+10)+'px';
+  f.style.left=(q.x+0.385*TREM_W)+'px';f.style.top=(q.y+TREM_DY-TREM_H+10-0.1673*0.385*TREM_W)+'px';
   mundo.appendChild(f);setTimeout(()=>f.remove(),2700);
 }
 function ambMestre(ac){if(!ac._amb){ac._amb=ac.createGain();ac._amb.connect(ac.destination);}ac._amb.gain.value=Math.min(2,volCat('ambiente')*2);return ac._amb;}
