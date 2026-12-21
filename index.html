@@ -238,7 +238,7 @@ const CULTURAS={
   flores:{nome:'Flores',ico:'🌸',custo:12,tempo:10,venda:36,xp:12},
   milho:{nome:'Milho',ico:'🌽',custo:20,tempo:16,venda:60,xp:20},
   morango:{nome:'Morango',ico:'🍓',custo:24,tempo:20,venda:78,xp:26},
-  maracuja:{nome:'Maracujá',ico:'🍋',custo:26,tempo:22,venda:88,xp:30},
+  maracuja:{nome:'Maracujá',ico:'🍈',custo:30,tempo:34,venda:135,xp:38},
   abobora:{nome:'Abóbora',ico:'🎃',custo:28,tempo:26,venda:100,xp:36},
   lavanda:{nome:'Lavanda',ico:'💜',custo:30,tempo:30,venda:115,xp:42,icoImg:'img-lavanda3.webp'},
   alface:{nome:'Alface',ico:'🥬',custo:18,tempo:14,venda:48,xp:16,aqua:true},
@@ -873,7 +873,7 @@ setInterval(()=>{canteiros.forEach(c=>{if(c.estado==='crescendo'&&Date.now()>=c.
 /* ================= NOVO: produtos, estoque, mercado, loja, fábricas, banco, escola ================= */
 const PROD={
   trigo:{n:'Trigo',i:'🌾',v:28},cenoura:{n:'Cenoura',i:'🥕',v:42},flores:{n:'Flores',i:'🌸',v:36},milho:{n:'Milho',i:'🌽',v:60},
-  morango:{n:'Morango',i:'🍓',v:78},maracuja:{n:'Maracujá',i:'🍋',v:88},abobora:{n:'Abóbora',i:'🎃',v:100},lavanda:{n:'Lavanda',i:'💜',v:115},peixe:{n:'Peixe (tilápia)',i:'🐟',v:52},alface:{n:'Alface',i:'🥬',v:48},couve:{n:'Couve',i:'🥦',v:62},tomate:{n:'Tomate',i:'🍅',v:90},
+  morango:{n:'Morango',i:'🍓',v:78},maracuja:{n:'Maracujá',i:'🍈',v:135},abobora:{n:'Abóbora',i:'🎃',v:100},lavanda:{n:'Lavanda',i:'💜',v:115},peixe:{n:'Peixe (tilápia)',i:'🐟',v:52},alface:{n:'Alface',i:'🥬',v:48},couve:{n:'Couve',i:'🥦',v:62},tomate:{n:'Tomate',i:'🍅',v:90},
   leite:{n:'Leite',i:'🥛',v:30},ovo:{n:'Ovos',i:'🥚',v:16},mel:{n:'Mel',i:'🍯',v:50},laranja:{n:'Laranja',i:'🍊',v:22},coco:{n:'Coco',i:'🥥',v:28},
   la:{n:'Lã',i:'🧶',v:40},leiteCabra:{n:'Leite de cabra',i:'🐐',v:36},adubo:{n:'Adubo',i:'🌱',v:24},fruta:{n:'Frutas',i:'🍑',v:26},maca:{n:'Maçã',i:'🍎',v:32},
   farinha:{n:'Farinha',i:'🥣',v:110},fuba:{n:'Fubá',i:'🌽',v:240},pao:{n:'Pão',i:'🥖',v:85},bolo:{n:'Bolo',i:'🍰',v:260},queijo:{n:'Queijo',i:'🧀',v:135},manteiga:{n:'Manteiga',i:'🧈',v:90}
@@ -1388,33 +1388,42 @@ function contratarCapataz(){
   else estado.capataz={fimTs:agora+CAP_SEG*1000,ult:agora,col:0};
   somMoeda();salvar();atualizarTopo();mostrar('👷 Capataz contratado por mais '+(CAP_SEG/60)+' minutos.');abrirEquipe();
 }
-/* ações ao vivo: a cada 3 s ele faz até 2 serviços (colher+replantar, regar ou plantar vazio) */
+/* ações ao vivo: a cada 3 s ele faz até 4 serviços (colher+replantar, regar ou plantar vazio) */
 function capatazAcoes(max){
+  /* prioridade: 1) colher o que está pronto (e replantar)  2) plantar o que está vazio  3) regar o que está crescendo */
   let feitos=0;calar=true;
-  try{for(const c of canteiros){
-    if(feitos>=max)break;
-    if(!loteLivre(c.lote))continue;
-    if(c.estado==='pronto'){
+  try{
+    const livres=canteiros.filter(c=>loteLivre(c.lote));
+    for(const c of livres){
+      if(feitos>=max)break;
+      if(c.estado!=='pronto')continue;
       const cid=c.cultura;
-      if(!colherCanteiro(c))break;
+      if(!colherCanteiro(c)){feitos=max;break;}
       estado.capataz.col=(estado.capataz.col||0)+1;feitos++;
       const custo=custoSemente(cid);
       if(estado.moedas>=custo){estado.moedas-=custo;ex('plantio',custo);plantarCanteiro(c,cid);}
-    }else if(c.estado==='crescendo'&&c.regas<2){
-      c.regas++;const rest=Math.max(0,c.fim-Date.now());c.fim=Date.now()+rest*(c.regas===1?0.65:0.55);
-      estado.stats.regar++;desenharCanteiro(c);feitos++;
-    }else if(c.estado==='vazio'){
+    }
+    if(feitos<max)for(const c of livres){
+      if(feitos>=max)break;
+      if(c.estado!=='vazio')continue;
       const cid=culCap(),cult=CULTURAS[cid];
       if(cult.aqua&&!c.lote.aqua)continue;
       const custo=custoSemente(cid);if(estado.moedas<custo)continue;
       estado.moedas-=custo;ex('plantio',custo);plantarCanteiro(c,cid);feitos++;
     }
-  }}finally{calar=false;}
+    if(feitos<max)for(const c of livres){
+      if(feitos>=max)break;
+      if(c.estado==='crescendo'&&c.regas<2){
+        c.regas++;const rest=Math.max(0,c.fim-Date.now());c.fim=Date.now()+rest*(c.regas===1?0.65:0.55);
+        estado.stats.regar++;desenharCanteiro(c);feitos++;
+      }
+    }
+  }finally{calar=false;}
   if(feitos){salvar();atualizarTopo();}
 }
 /* tempo em que o jogo ficou fechado (ou a aba em segundo plano): o capataz "trabalhou" nesse período */
 function capatazOffline(dt){
-  let orc=Math.floor(dt*2/3);if(orc<=0)return;
+  let orc=Math.floor(dt*4/3);if(orc<=0)return;
   const agoraMs=Date.now(),cid0=culCap();
   let col=0,pl=0,gasto=0,cheio=false;
   calar=true;
@@ -1459,7 +1468,7 @@ function trabalhoCapataz(){
   const agora=Date.now();if(!k.ult)k.ult=agora;
   const ate=Math.min(agora,k.fimTs),dt=(ate-k.ult)/1000;
   if(dt>=8){capatazOffline(Math.floor(dt));k.ult=ate;}
-  else if(dt>=3){capatazAcoes(2);k.ult=ate;}
+  else if(dt>=3){capatazAcoes(4);k.ult=ate;}
   if(agora>=k.fimTs){const n=k.col||0;estado.capataz=null;salvar();mostrar('👷 O contrato do capataz terminou. Ele colheu '+n+' canteiros.');}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)salvar();else try{trabalhoCapataz();}catch(e){}});
