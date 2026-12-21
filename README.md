@@ -40,8 +40,26 @@ Estes prints mostram a fazenda no **nível máximo**: todas as terras compradas 
 ### 8. Criação de animais: vaca, galinha, ovelha, cabra e mais
 ![Animais](prints/08-animais-e-celeiro.png)
 
+## 💰 Educação financeira no jogo
+
+| Tema | Onde aparece |
+|---|---|
+| Poupar e **juros compostos** | 🏦 Banco Rural, aba Poupança (rende 2% por minuto de jogo) |
+| **Meta de poupança** | Banco, aba Poupança: escolha um valor ou o próximo lote e acompanhe a barra |
+| **Orçamento: entradas e saídas** | 📊 Extrato (hoje e desde o início), com regra dos 20% e patrimônio |
+| **Empréstimo, juros, multa e quitação antecipada** | Banco, aba Empréstimo (5 parcelas, 20% de juros, multa por atraso) |
+| **Imprevistos e reserva de emergência** | ⚡ Eventos a partir do nível 3: quem tem reserva ou seguro passa sem sustos; quem não tem acaba endividado |
+| **Seguro** | Banco, aba Seguro |
+| **Oferta, procura e diversificar** | Preços do mercado mudam a cada dia do jogo (📈📉); distritos pedem um produto por dia |
+| **Lucro, custo e valor agregado** | Fábricas, barracas e lojas do centro |
+| **Quiz** | 🏫 Escola Financeira: 65 perguntas (inflação, impostos, cooperativa, cartão, golpes, consumo consciente…) |
+| Hábitos | Missões do dia: guardar na poupança e consultar o extrato |
+
 ## 🧪 Modo vitrine (para tirar seus próprios prints)
 Abra o jogo com `?vitrine=1` no final do endereço, por exemplo `index.html?vitrine=1`. A fazenda aparece completa, no nível máximo. Esse modo **não lê nem grava** o seu jogo salvo.
+
+## 🛠️ Modo teste (só para o criador)
+Adicione `?teste=1` ao endereço para mostrar o botão de 1.000.000 de moedas no painel 🏆. Para os jogadores ele fica escondido.
 
 ## ✏️ Nome na placa
 Toque no seu nome no canto superior esquerdo (ou na placa grande da fazenda) para mudar o nome. Só letras, números, espaço, ponto, traço e sublinhado são aceitos. A placa usa a fonte cursiva Dancing Script, que já vem junto do jogo (pasta `fonts`).

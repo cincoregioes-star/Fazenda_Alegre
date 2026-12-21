@@ -167,6 +167,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
   <div id="botoesTopo">
     <button class="btnTopo" id="btnAmigos" title="Amigos">👥</button>
     <button class="btnTopo" id="btnDiarias" title="Missões do dia">📅</button>
+    <button class="btnTopo" id="btnExtrato" title="Extrato: entradas e saídas">📊</button>
     <button class="btnTopo" id="btnMissoes" title="Missões e regras">🏆</button>
     <button class="btnTopo" id="btnVol" title="Volumes">🎚️</button>
     <button class="btnTopo" id="btnSom" title="Som">🔊</button>
@@ -188,6 +189,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
     <li><b>Lotes:</b> compre terras nas placas de VENDE-SE. Os maiores abrem em níveis mais altos.</li>
     <li><b>Sede de Beberibe 🏙️:</b> alugue uma banca na feira, venda mais caro e use o <b>lucro do caixa</b> para evoluir para Loja e Empresa. Compre insumos na Agropecuária. Os <b>distritos</b> compram o produto que estiver em procura no dia.</li>
     <li><b>Pedidos e Metas:</b> entregue encomendas dos vizinhos, cumpra missões e ganhe medalhas.</li>
+    <li><b>Educação financeira 💰:</b> use o 📊 <b>Extrato</b> para ver entradas e saídas, a 🎯 <b>meta de poupança</b>, o 💳 <b>empréstimo</b> (com juros), o 🛡️ <b>seguro</b> contra imprevistos ⚡ e fique de olho nos preços 📈📉 do mercado.</li>
   </ul>
   <button id="btnGaleria">🖼️ Ver fazendas no nível máximo</button><br>
   <button id="btnTeste">🧪 Ligar modo teste (1.000.000 moedas e joias)</button><br>
@@ -252,8 +254,8 @@ const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
 const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,kit:false,diarioDia:'',
-  stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0},itensFixos:{},lotes:[],
-  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
+  stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
+  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
 const VITRINE=/[?&]vitrine=1/.test(location.search);
 let VISITA=false,eu=null,cantOK=false;
@@ -413,7 +415,7 @@ function tentarComprar(L,direto){
     mostrar('🏷️ Lote '+L.nome+' por '+L.preco.toLocaleString('pt-BR')+' moedas. Toque de novo para comprar!');somClique();return;
   }
   tentarComprar._p=null;
-  estado.moedas-=L.preco;estado.lotes.push(L.id);estado.stats.expandir++;
+  estado.moedas-=L.preco;ex('terra',L.preco);estado.lotes.push(L.id);estado.stats.expandir++;
   canteiros.forEach(cn=>{if(cn.lote===L)visTile(cn);});
   desenharCercas();desenharSinais();aplicarCamera();
   mostrar('🎉 Lote '+L.nome+' comprado! +'+L.area+' canteiros.');somMoeda();salvar();atualizarTopo();
@@ -706,7 +708,7 @@ function clicarCanteiro(idx){
     if(cult.aqua&&!c.lote.aqua){mostrar('♻️ Hortaliças e tomate só crescem na aquaponia, perto dos tanques de peixe.');return;}
     const custo=Math.round(cult.custo*(estado.comprados.sementes?0.9:1));
     if(estado.moedas<custo){mostrar('🪙 Moedas insuficientes.');return;}
-    estado.moedas-=custo;c.estado='crescendo';c.cultura=estado.ferramenta;c.regas=0;c.adubado=false;
+    estado.moedas-=custo;ex('plantio',custo);c.estado='crescendo';c.cultura=estado.ferramenta;c.regas=0;c.adubado=false;
     c.ini=Date.now();c.fim=Date.now()+cult.tempo*1000*(estado.comprados.trator?0.85:1);if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}estado.stats.plantar++;somPlantar();desenharCanteiro(c);mostrar(cult.aqua?'🌱 '+cult.nome+' plantado! ♻️ A água dos peixes já rega e aduba: cresce mais rápido.':'🌱 '+cult.nome+' plantado!');
   }
   salvar();atualizarTopo();
@@ -758,7 +760,7 @@ $('btnZoomReset').onclick=()=>{zoom=1;centrarCamera();aplicarCamera();somClique(
 $('btnExpandir').onclick=()=>{somClique();comprarExpansao();};
 $('btnMissoes').onclick=()=>{somClique();$('painel').style.display='block';};
 $('btnFecharPainel').onclick=()=>{$('painel').style.display='none';};
-$('btnKit').onclick=()=>{if(estado.kit){mostrar('Kit já coletado');return;}estado.kit=true;estado.moedas+=500;estado.joias+=10;somMoeda();mostrar('🎁 Kit Iniciante coletado!');salvar();atualizarTopo();};
+$('btnKit').onclick=()=>{if(estado.kit){mostrar('Kit já coletado');return;}estado.kit=true;estado.moedas+=500;ex('premio',500);estado.joias+=10;somMoeda();mostrar('🎁 Kit Iniciante coletado!');salvar();atualizarTopo();};
 $('btnDiario').onclick=()=>{$('painel').style.display='none';abrirDiarias();};
 const _btnDiarioAntigo=()=>{const hoje=new Date().toDateString();if(estado.diarioDia===hoje){mostrar('Prêmio diário já coletado hoje');return;}estado.diarioDia=hoje;estado.moedas+=300;somMoeda();mostrar('📅 Prêmio Diário +300 moedas');salvar();atualizarTopo();};
 (function(){const P=$('painelVol');
@@ -913,12 +915,12 @@ function addXP(xp){
   estado.xp+=xp;
   while(estado.xp>=estado.xpMax){
     estado.nivel++;estado.xp-=estado.xpMax;estado.xpMax=Math.round(estado.xpMax*1.35);
-    const bm=60+20*estado.nivel;estado.moedas+=bm;estado.joias+=2;
+    const bm=60+20*estado.nivel;estado.moedas+=bm;ex('premio',bm);estado.joias+=2;
     somNivel();mostrar('🎉 Nível '+estado.nivel+'! +'+bm+' moedas e +2 joias');montarMenu();
   }
 }
 function ganhar(moedas,xp,txt){
-  estado.moedas+=moedas;somMoeda();const n0=estado.nivel;addXP(xp);
+  estado.moedas+=moedas;ex('venda',moedas);somMoeda();const n0=estado.nivel;addXP(xp);
   if(estado.nivel===n0)mostrar(txt||('+'+moedas+' moedas'));
   salvar();atualizarTopo();
 }
@@ -932,7 +934,7 @@ function bonusVenda(){
   const dec=CAT.filter(c=>c.tipo==='decor'&&estado.comprados[c.id]).length;
   return Math.min(40,dec+(estado.comprados.super?15:0));
 }
-function precoVenda(id){return Math.round(PROD[id].v*(1+bonusVenda()/100));}
+function precoVenda(id){return Math.round(PROD[id].v*(1+bonusVenda()/100)*mercMult(id));}
 function colherCanteiro(c){
   const cid=c.cultura,cult=CULTURAS[cid];
   if(!guardar(cid,1)){mostrar('📦 Celeiro cheio! Venda no mercado 🏪 ou compre um Celeiro.');return false;}
@@ -957,7 +959,7 @@ function coletar(it){
 function venderItem(id,trem){
   const q=estado.estoque[id]||0;if(!q)return 0;
   const tot=q*precoVenda(id);estado.estoque[id]=0;
-  estado.moedas+=tot;estado.stats.vendido+=tot;addXP(Math.max(1,Math.round(tot/12)));somMoeda();
+  estado.moedas+=tot;ex('venda',tot);estado.stats.vendido+=tot;addXP(Math.max(1,Math.round(tot/12)));somMoeda();
   return tot;
 }
 function venderTudo(){
@@ -981,10 +983,10 @@ function abrirMercado(){
   if(!ids.length)h+='<p style="margin-top:10px">Seu celeiro está vazio. Colha as plantações e toque nos animais quando aparecer o balão <b>pegar!</b></p>';
   else{
     h+='<table class="tab">';
-    ids.forEach(id=>{const q=estado.estoque[id],p=precoVenda(id);tot+=q*p;h+='<tr><td>'+PROD[id].i+' '+PROD[id].n+'</td><td>x'+q+'</td><td>'+p+' 🪙</td><td><button data-v="'+id+'">Vender</button></td></tr>';});
+    ids.forEach(id=>{const q=estado.estoque[id],p=precoVenda(id);tot+=q*p;h+='<tr><td>'+PROD[id].i+' '+PROD[id].n+'</td><td>x'+q+'</td><td>'+p+' 🪙 '+mercSeta(id)+'</td><td><button data-v="'+id+'">Vender</button></td></tr>';});
     h+='</table><button class="grande" id="bVT">🚚 Vender tudo: '+tot.toLocaleString('pt-BR')+' 🪙</button>';
   }
-  h+='<p style="margin-top:10px;font-size:12px;color:#7a4a10">💡 Dica: produtos feitos nas fábricas (farinha, pão, queijo…) valem bem mais que a matéria-prima.</p>';
+  h+='<p style="margin-top:10px;font-size:12px;color:#7a4a10">💡 Dica: produtos feitos nas fábricas (farinha, pão, queijo…) valem bem mais que a matéria-prima.</p><p style="margin-top:6px;font-size:12px;color:#7a4a10">📊 <b>Os preços mudam a cada dia do jogo</b> (próxima mudança em '+fmt(Math.ceil((180000-Date.now()%180000)/1000))+'). 📈 = preço alto, 📉 = preço baixo. Vender produtos variados protege você quando um preço cai.</p>';
   abrirModal('🏪 Mercado e Celeiro',h);
   $('mbody').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const t=venderItem(b.dataset.v);if(t)mostrar('+'+t.toLocaleString('pt-BR')+' moedas');salvar();atualizarTopo();abrirMercado();});
   const vt=$('bVT');if(vt)vt.onclick=()=>{venderTudo();abrirMercado();};
@@ -1010,7 +1012,7 @@ function comprarItem(id){
   const x=CAT.find(c=>c.id===id);if(!x||estado.comprados[id])return;
   if(estado.nivel<x.nivel&&!estado.teste){mostrar('🔒 Disponível no nível '+x.nivel);return;}
   if(x.moeda==='j'){if(estado.joias<x.custo){mostrar('💎 Joias insuficientes.');return;}estado.joias-=x.custo;}
-  else{if(estado.moedas<x.custo){mostrar('🪙 Faltam moedas: '+x.nome+' custa '+x.custo.toLocaleString('pt-BR'));return;}estado.moedas-=x.custo;}
+  else{if(estado.moedas<x.custo){mostrar('🪙 Faltam moedas: '+x.nome+' custa '+x.custo.toLocaleString('pt-BR'));return;}estado.moedas-=x.custo;ex('compra',x.custo);}
   const usados=Object.entries(estado.slots).filter(([k])=>CAT.find(c=>c.id===k&&c.slot===x.slot)).map(([,v])=>v);
   let idx=0;while(usados.includes(idx)&&idx<SLOTS[x.slot].length)idx++;
   estado.slots[id]=idx;estado.comprados[id]=true;estado.stats.compras++;
@@ -1063,31 +1065,224 @@ function abrirFerramentas(){
     const [q,c]=b.dataset.a.split('-').map(Number);
     if(estado.agua>=99){mostrar('💧 Água cheia!');return;}
     if(estado.moedas<c){mostrar('🪙 Faltam moedas.');return;}
-    estado.moedas-=c;estado.agua=Math.min(99,estado.agua+q);somAgua();salvar();atualizarTopo();abrirFerramentas();
+    estado.moedas-=c;ex('agua',c);estado.agua=Math.min(99,estado.agua+q);somAgua();salvar();atualizarTopo();abrirFerramentas();
   });
 }
 
 /* ---- banco ---- */
 function saldoBanco(){const b=estado.banco;if(!b.saldo)return 0;const min=Math.min(1440,(Date.now()-b.desde)/60000);return b.saldo*Math.pow(1.02,min);}
 function fixarBanco(){const s=saldoBanco();estado.banco.saldo=s;estado.banco.desde=Date.now();return s;}
-function abrirBanco(){
-  modalAtual='banco';
-  const s=Math.floor(saldoBanco());
-  let h='<div style="text-align:center"><img src="img-cofrinho.webp" style="height:90px"></div>'+
-   '<p>Saldo na poupança: <b id="saldoVivo">'+s.toLocaleString('pt-BR')+'</b> 🪙</p><p>Você tem na carteira: <b>'+estado.moedas.toLocaleString('pt-BR')+'</b> 🪙</p>'+
-   '<p style="font-size:13px;margin:8px 0">💡 <b>Juros compostos:</b> a poupança rende 2% por minuto (no jogo o tempo passa rápido!) e o rendimento também passa a render.</p>'+
-   '<div>'+[50,100,500].map(v=>'<button data-d="'+v+'">Depositar '+v+'</button>').join('')+'<button data-d="tudo">Depositar tudo</button></div>'+
-   '<div style="margin-top:8px"><button data-s="1">Sacar tudo</button></div>';
+/* ================= EDUCAÇÃO FINANCEIRA: extrato, banco, empréstimo, seguro, meta, imprevistos, preços ================= */
+const EX_ENT={venda:'🛒 Vendas e pedidos',premio:'🎁 Prêmios e missões',caixa:'🏷️ Caixa das barracas'};
+const EX_SAI={plantio:'🌱 Sementes (plantio)',terra:'🗺️ Terras (lotes)',compra:'🛍️ Loja: animais, prédios, decoração',agua:'💧 Água',insumo:'🥫 Insumos',negocio:'🏪 Barracas: compra e aluguel',parcela:'💳 Parcelas, multas e juros',seguro:'🛡️ Seguro',imprev:'⚡ Imprevistos'};
+function extrDe(E){
+  if(!E.extr)E.extr={dia:'',hoje:{},total:{}};
+  const h=hojeKey();if(E.extr.dia!==h){E.extr.dia=h;E.extr.hoje={};}
+  return E.extr;
+}
+function ex(k,v){
+  v=Math.round(v);if(!(v>0))return;
+  try{const X=extrDe(eu_());X.hoje[k]=(X.hoje[k]||0)+v;X.total[k]=(X.total[k]||0)+v;}catch(e){}
+}
+
+/* preços do mercado variam a cada "dia" do jogo (3 min), cada produto do seu jeito */
+function _ruido(t){let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;x=Math.sin(x)*10000;return x-Math.floor(x);}
+function mercMult(id){return Math.round((0.8+0.45*_ruido(id+':'+Math.floor(Date.now()/180000)))*20)/20;}
+function mercSeta(id){const m=mercMult(id);return m>=1.1?'<span title="preço alto">📈</span>':m<=0.9?'<span title="preço baixo">📉</span>':'';}
+
+/* ---------- extrato ---------- */
+let extAba='hoje';
+function abrirExtrato(aba){
+  if(aba)extAba=aba;else estado.stats.extrato=(estado.stats.extrato||0)+1;
+  modalAtual='extrato';
+  const X=extrDe(estado),D=X[extAba];
+  const soma=m=>Object.keys(m).reduce((t,k)=>t+(D[k]||0),0);
+  const ent=soma(EX_ENT),sai=soma(EX_SAI),sob=ent-sai,dep=D.dep||0;
+  const mx=Math.max(1,...Object.keys(EX_ENT).map(k=>D[k]||0),...Object.keys(EX_SAI).map(k=>D[k]||0));
+  const lin=(m,cor)=>Object.keys(m).filter(k=>D[k]).map(k=>'<div style="margin:5px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><span>'+m[k]+'</span><b>'+D[k].toLocaleString('pt-BR')+'</b></div><div style="height:8px;background:#f1e2b0;border-radius:6px"><div style="height:8px;width:'+Math.max(3,Math.round(D[k]/mx*100))+'%;background:'+cor+';border-radius:6px"></div></div></div>').join('')||'<p style="font-size:13px;color:#7a4a10">Nada por aqui ainda.</p>';
+  const s=Math.floor(saldoBanco()),div=estado.emp?Math.round(estado.emp.restante):0,pat=Math.floor(estado.moedas)+s-div;
+  let dica;
+  if(!ent&&!sai)dica='Plante, venda e compre: depois volte aqui para ver para onde o seu dinheiro foi.';
+  else if(sai>ent)dica='⚠️ <b>Você gastou mais do que ganhou.</b> Antes de comprar, pergunte: eu preciso disso agora? Dá para esperar?';
+  else{const pc=ent?Math.round(dep/ent*100):0;dica=pc>=20?'✅ <b>Muito bem!</b> Você guardou '+pc+'% do que ganhou. A regra de ouro é guardar pelo menos 20%.':'💡 Sobrou dinheiro! A regra simples é <b>guardar pelo menos 20%</b> do que entra (você guardou '+pc+'%). Use a 🏦 poupança.';}
+  const btn=(k,t)=>'<button class="btnMini" data-ea="'+k+'" style="flex:1;margin:0;'+(extAba===k?'':'filter:grayscale(.7);')+'">'+t+'</button>';
+  let h='<div style="display:flex;gap:4px;margin-bottom:8px">'+btn('hoje','📅 Hoje')+btn('total','📚 Desde o início')+'</div>'+
+    '<h3 style="margin-top:4px">⬆️ Entrou: <span style="color:#1e7a24">'+ent.toLocaleString('pt-BR')+' 🪙</span></h3>'+lin(EX_ENT,'#3fae49')+
+    '<h3>⬇️ Saiu: <span style="color:#b22">'+sai.toLocaleString('pt-BR')+' 🪙</span></h3>'+lin(EX_SAI,'#e0603a')+
+    '<div class="card" style="margin:10px 0;align-items:stretch;text-align:left"><div style="display:flex;justify-content:space-between"><b>Resultado ('+(sob>=0?'sobrou':'faltou')+')</b><b style="color:'+(sob>=0?'#1e7a24':'#b22')+'">'+(sob>=0?'+':'')+sob.toLocaleString('pt-BR')+' 🪙</b></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px"><span>🐷 Guardado na poupança</span><span>'+dep.toLocaleString('pt-BR')+'</span></div>'+
+    ((D.saq||0)?'<div style="display:flex;justify-content:space-between;font-size:13px"><span>🏦 Sacado da poupança</span><span>'+D.saq.toLocaleString('pt-BR')+'</span></div>':'')+'</div>'+
+    '<p style="font-size:13px;margin:6px 0">'+dica+'</p>'+
+    '<table class="tab"><tr><td>👛 Carteira</td><td>'+Math.floor(estado.moedas).toLocaleString('pt-BR')+' 🪙</td></tr><tr><td>🐷 Poupança</td><td>'+s.toLocaleString('pt-BR')+' 🪙</td></tr>'+
+    (div?'<tr><td>💳 Dívida</td><td style="color:#b22">−'+div.toLocaleString('pt-BR')+' 🪙</td></tr>':'')+
+    '<tr><td><b>💎 Patrimônio</b></td><td><b>'+pat.toLocaleString('pt-BR')+' 🪙</b></td></tr></table>'+
+    '<p style="font-size:12px;margin-top:8px;color:#7a4a10">Poupar não é gastar: o dinheiro guardado continua seu e ainda rende.</p>';
+  abrirModal('📊 Extrato',h);
+  $('mbody').querySelectorAll('[data-ea]').forEach(b=>b.onclick=()=>{somClique();abrirExtrato(b.dataset.ea);});
+  salvar();atualizarDots();
+}
+
+/* ---------- empréstimo ---------- */
+const EMP={np:5,jur:.20,prazo:240000,multa:.05};
+function limEmp(){return 100+150*estado.nivel;}
+function empParc(e){return Math.max(1,Math.ceil(e.restante/Math.max(1,e.np-e.pagas)));}
+function checarEmp(){
+  const E=eu_(),e=E.emp;if(!e||e.atraso)return;
+  if(Date.now()>e.prox){
+    e.atraso=true;e.multaPend=Math.round(empParc(e)*EMP.multa);
+    if(!VISITA){salvar();mostrar('⚠️ Parcela do empréstimo atrasada! Multa de '+e.multaPend+' 🪙. Pague no 🏦 Banco.');}
+  }
+}
+function novaDivida(valor){
+  const tot=Math.round(valor*(1+EMP.jur));
+  if(estado.emp)estado.emp.restante+=tot;
+  else estado.emp={v0:valor,restante:tot,np:EMP.np,pagas:0,prox:Date.now()+EMP.prazo,atraso:false,multaPend:0};
+}
+function pedirEmp(v){
+  if(estado.emp){mostrar('💳 Você já tem um empréstimo. Quite antes de pedir outro.');return;}
+  if(v>limEmp()){mostrar('Esse valor passa do seu limite. Suba de nível para pedir mais.');return;}
+  novaDivida(v);estado.moedas+=v;somMoeda();salvar();atualizarTopo();
+  mostrar('💳 Empréstimo de '+v+' 🪙 aprovado. Pague as parcelas em dia!');abrirBanco('emp');
+}
+function pagarParcela(){
+  const e=estado.emp;if(!e)return;
+  const p=Math.min(empParc(e),Math.ceil(e.restante)),tot=p+(e.multaPend||0);
+  if(estado.moedas<tot){mostrar('🪙 Moedas insuficientes: a parcela é de '+tot+'.');return;}
+  estado.moedas-=tot;ex('parcela',tot);e.restante-=p;e.pagas++;e.multaPend=0;e.atraso=false;e.prox=Date.now()+EMP.prazo;
+  estado.stats.parcelas=(estado.stats.parcelas||0)+1;somMoeda();
+  if(e.restante<=0||e.pagas>=e.np){estado.emp=null;addXP(20);mostrar('🎉 Empréstimo quitado! Pagar em dia mantém o nome limpo.');}
+  else mostrar('💳 Parcela paga: '+tot+' 🪙');
+  salvar();atualizarTopo();abrirBanco('emp');
+}
+function valorQuitar(e){const jur=e.restante-e.restante/(1+EMP.jur);return Math.round(e.restante-jur*0.5)+(e.multaPend||0);}
+function quitarEmp(){
+  const e=estado.emp;if(!e)return;const v=valorQuitar(e);
+  if(estado.moedas<v){mostrar('🪙 Moedas insuficientes para quitar ('+v+').');return;}
+  estado.moedas-=v;ex('parcela',v);estado.stats.parcelas=(estado.stats.parcelas||0)+1;estado.emp=null;addXP(30);somNivel();
+  salvar();atualizarTopo();mostrar('🎉 Dívida quitada antes do prazo! Você economizou juros.');abrirBanco('emp');
+}
+
+/* ---------- seguro ---------- */
+const SEG_MIN=20;
+function custoSeg(){return 40+10*estado.nivel;}
+function segAtivo(E){E=E||eu_();return (E.seg||0)>Date.now();}
+function comprarSeg(){
+  const c=custoSeg();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o seguro custa '+c+'.');return;}
+  estado.moedas-=c;ex('seguro',c);estado.seg=Math.max(estado.seg||0,Date.now())+SEG_MIN*60000;somMoeda();salvar();atualizarTopo();
+  mostrar('🛡️ Seguro ativo por mais '+SEG_MIN+' minutos.');abrirBanco('seg');
+}
+
+/* ---------- meta de poupança ---------- */
+function proxLote(){return LOTES.filter(l=>l.preco&&!estado.lotes.includes(l.id)).sort((a,b)=>a.preco-b.preco)[0]||null;}
+function checarMeta(){
+  if(VISITA)return;const m=estado.meta;if(!m||m.ok)return;
+  if(Math.floor(saldoBanco())>=m.v){m.ok=true;estado.stats.metas=(estado.stats.metas||0)+1;estado.joias+=3;addXP(30);somNivel();salvar();atualizarTopo();mostrar('🎯 Meta de poupança alcançada: '+m.v.toLocaleString('pt-BR')+' 🪙! +3 💎');}
+}
+
+/* ---------- imprevistos ---------- */
+const IMPREV=[['🐛','Praga nas lavouras'],['🌧️','Chuva forte danificou o telhado do celeiro'],['🔧','Uma ferramenta importante quebrou'],['🐄','Um animal ficou doente']];
+let _ultTick=Date.now();
+function checarEvento(){
+  const agora=Date.now(),gap=agora-_ultTick;_ultTick=agora;
+  if(VISITA||VITRINE||$('intro').style.display!=='none'||estado.nivel<3)return;
+  const ev=estado.ev||(estado.ev={prox:0});
+  if(!ev.prox||gap>90000){ev.prox=agora+(300+Math.random()*300)*1000;return;}
+  if(agora<ev.prox||$('modal').style.display==='block')return;
+  ev.prox=agora+(600+Math.random()*420)*1000;
+  dispararImprevisto();
+}
+function dispararImprevisto(){
+  const T=IMPREV[Math.floor(Math.random()*IMPREV.length)];
+  const patr=Math.floor(estado.moedas)+Math.floor(saldoBanco());
+  const custo=Math.max(30,Math.min(40+30*estado.nivel,Math.round(patr*.15)));
+  let corpo;
+  if(segAtivo(estado)){
+    corpo='<p>🛡️ <b>O seu seguro cobriu tudo!</b> O prejuízo de <b>'+custo+' 🪙</b> não saiu do seu bolso.</p><p style="margin-top:6px">Foi para isso que você pagou o seguro.</p>';
+  }else{
+    const dacart=Math.min(Math.floor(estado.moedas),custo);let falta=custo-dacart;estado.moedas-=dacart;let dapoup=0;
+    if(falta>0&&saldoBanco()>0){const sb=fixarBanco();dapoup=Math.min(Math.floor(sb),falta);estado.banco.saldo=sb-dapoup;falta-=dapoup;}
+    ex('imprev',dacart+dapoup);
+    corpo='<p>Prejuízo: <b>'+custo+' 🪙</b>.</p>';
+    if(dapoup>0)corpo+='<p style="margin-top:6px">💪 A carteira não bastou, mas a <b>reserva na poupança</b> pagou '+dapoup+' 🪙. É para isso que serve a reserva de emergência!</p>';
+    if(falta>0){novaDivida(falta);corpo+='<p style="margin-top:6px">😟 Você não tinha reserva. O banco cobriu <b>'+falta+' 🪙</b> num <b>empréstimo com juros</b>. Veja no 🏦 Banco.</p>';}
+    if(!dapoup&&falta<=0)corpo+='<p style="margin-top:6px">Dessa vez a carteira deu conta. Uma <b>reserva na poupança</b> ou um <b>🛡️ seguro</b> evitam sustos maiores.</p>';
+  }
+  modalAtual='evento';
+  abrirModal('⚡ Imprevisto!','<p style="font-size:34px;text-align:center">'+T[0]+'</p><p style="font-size:18px;text-align:center"><b>'+T[1]+'</b></p>'+corpo+'<button class="grande" id="bOkEv">Entendi</button>');
+  $('bOkEv').onclick=fecharModal;somErro();salvar();atualizarTopo();
+}
+
+/* ---------- banco: poupança, empréstimo e seguro ---------- */
+let bancoAba='poup';
+function abrirBanco(aba){
+  if(typeof aba==='string')bancoAba=aba;
+  modalAtual='banco';checarEmp();checarMeta();
+  const e=estado.emp,s=Math.floor(saldoBanco());
+  const abas=[['poup','🐷 Poupança'],['emp','💳 Empréstimo'+(e&&e.atraso?' ⚠️':'')],['seg','🛡️ Seguro'+(segAtivo(estado)?' ✅':'')]];
+  let h='<div style="display:flex;gap:4px;margin-bottom:8px">'+abas.map(a=>'<button class="btnMini" data-aba="'+a[0]+'" style="flex:1;margin:0;font-size:13px;padding:6px 4px;'+(a[0]===bancoAba?'':'filter:grayscale(.7);')+'">'+a[1]+'</button>').join('')+'</div>';
+  if(bancoAba==='poup'){
+    h+='<div style="text-align:center"><img src="img-cofrinho.webp" style="height:80px"></div>'+
+     '<p>Saldo na poupança: <b id="saldoVivo">'+s.toLocaleString('pt-BR')+'</b> 🪙</p><p>Você tem na carteira: <b>'+Math.floor(estado.moedas).toLocaleString('pt-BR')+'</b> 🪙</p>'+
+     '<p style="font-size:13px;margin:8px 0">💡 <b>Juros compostos:</b> a poupança rende 2% por minuto (no jogo o tempo passa rápido!) e o rendimento também passa a render.</p>'+
+     '<div>'+[50,100,500].map(v=>'<button data-d="'+v+'">Depositar '+v+'</button>').join('')+'<button data-d="tudo">Depositar tudo</button></div>'+
+     '<div style="margin-top:8px"><button data-s="1">Sacar tudo</button></div>';
+    h+='<h3>🎯 Meta de poupança</h3>';
+    const m=estado.meta;
+    if(!m){
+      const L=proxLote();
+      h+='<p style="font-size:13px;margin-bottom:6px">Quem tem um objetivo guarda com mais facilidade. Escolha quanto quer juntar na poupança:</p><div>'+
+        [500,1000,5000,20000].map(v=>'<button data-meta="'+v+'" data-nome="Meta">'+v.toLocaleString('pt-BR')+' 🪙</button>').join('')+
+        (L?'<button data-meta="'+L.preco+'" data-nome="Próximo lote">🗺️ Próximo lote ('+L.preco.toLocaleString('pt-BR')+')</button>':'')+'</div>';
+    }else{
+      const pc=Math.min(100,Math.floor(s/m.v*100));
+      h+='<p style="font-size:13px">'+(m.nome==='Próximo lote'?'🗺️ Próximo lote':'Meta')+': <b>'+m.v.toLocaleString('pt-BR')+' 🪙</b> • você tem <b>'+s.toLocaleString('pt-BR')+'</b> ('+pc+'%)</p>'+
+        '<div style="height:16px;background:#f1e2b0;border-radius:10px;border:2px solid #c98a2b;margin:6px 0"><div style="height:100%;width:'+pc+'%;background:'+(m.ok?'#3fae49':'#ffb020')+';border-radius:8px"></div></div>'+
+        (m.ok?'<p style="font-size:13px">✅ <b>Meta alcançada!</b> Parabéns, planejar dá resultado.</p><button data-nova="1">Escolher nova meta</button>':'<button data-nova="1">Trocar ou cancelar meta</button>');
+    }
+  }else if(bancoAba==='emp'){
+    if(!e){
+      const lim=limEmp();
+      h+='<p style="font-size:13px">💡 <b>Empréstimo</b> é dinheiro que o banco adianta. Você devolve em <b>'+EMP.np+' parcelas</b> e paga <b>juros</b>: aqui são <b>20%</b> a mais no total. Atrasar gera <b>multa</b>. Só peça se tiver como pagar!</p>'+
+        '<p style="margin:8px 0">Seu limite no nível '+estado.nivel+': <b>'+lim.toLocaleString('pt-BR')+' 🪙</b></p>';
+      [100,300,1000,3000].forEach(v=>{const tot=Math.round(v*(1+EMP.jur)),p=Math.ceil(tot/EMP.np);
+        h+='<div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0;padding:6px 10px;background:#fff1c7;border-radius:12px"><span>Receber <b>'+v.toLocaleString('pt-BR')+'</b><br><small>'+EMP.np+'× de '+p.toLocaleString('pt-BR')+' • total '+tot.toLocaleString('pt-BR')+' (juros '+(tot-v).toLocaleString('pt-BR')+')</small></span><button data-emp="'+v+'" '+(v<=lim?'':'disabled')+'>Pedir</button></div>';});
+    }else{
+      const p=Math.min(empParc(e),Math.ceil(e.restante)),mu=e.multaPend||0,r=Math.ceil((e.prox-Date.now())/1000),q=valorQuitar(e),pagarTot=p+mu;
+      h+='<table class="tab"><tr><td>💳 Falta pagar</td><td><b>'+Math.round(e.restante).toLocaleString('pt-BR')+' 🪙</b></td></tr>'+
+        '<tr><td>📆 Parcelas pagas</td><td>'+e.pagas+' de '+e.np+'</td></tr>'+
+        '<tr><td>🧾 Próxima parcela</td><td><b>'+p.toLocaleString('pt-BR')+' 🪙</b></td></tr>'+
+        '<tr><td>⏰ Vencimento</td><td>'+(e.atraso?'<b style="color:#b22">ATRASADA</b>':'em '+fmt(Math.max(0,r)))+'</td></tr>'+
+        (mu?'<tr><td>⚠️ Multa por atraso</td><td style="color:#b22"><b>'+mu+' 🪙</b></td></tr>':'')+'</table>'+
+        '<button class="grande" id="bPar">💳 Pagar parcela ('+pagarTot.toLocaleString('pt-BR')+' 🪙)</button>'+
+        '<button class="grande" id="bQuit" style="background:#5aa8e8">🏁 Quitar tudo agora ('+q.toLocaleString('pt-BR')+' 🪙)</button>'+
+        '<p style="font-size:12px;margin-top:8px;color:#7a4a10">💡 Quitar antes do prazo dá desconto em parte dos juros. Pagar em dia evita multa.</p>';
+    }
+  }else{
+    const at=segAtivo(estado),r=Math.ceil(((estado.seg||0)-Date.now())/1000);
+    h+='<div style="text-align:center;font-size:48px">🛡️</div><p style="font-size:13px;margin:6px 0">💡 <b>Seguro rural:</b> você paga um valor pequeno agora e, se acontecer um <b>imprevisto</b> (praga, chuva forte, ferramenta quebrada), quem paga o prejuízo é o seguro.</p>'+
+      '<p>Proteção: '+(at?'<b style="color:#1e7a24">ativa por mais '+fmt(Math.max(0,r))+'</b>':'<b style="color:#b22">desligada</b>')+'</p>'+
+      '<button class="grande" id="bSeg">🛡️ '+(at?'Renovar':'Contratar')+' por '+SEG_MIN+' minutos ('+custoSeg()+' 🪙)</button>'+
+      '<p style="font-size:12px;margin-top:8px;color:#7a4a10">⚡ Imprevistos aparecem de vez em quando a partir do nível 3. Com <b>seguro</b> ou com <b>reserva na poupança</b>, você passa por eles sem sustos.</p>';
+  }
   abrirModal('🏦 Banco Rural',h);
-  $('mbody').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+  const B=$('mbody');
+  B.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{somClique();abrirBanco(b.dataset.aba);});
+  B.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
     const v=b.dataset.d==='tudo'?Math.floor(estado.moedas):Number(b.dataset.d);
     if(v<=0||estado.moedas<v){mostrar('🪙 Moedas insuficientes.');return;}
-    fixarBanco();estado.banco.saldo+=v;estado.moedas-=v;estado.stats.depositos++;somMoeda();mostrar('🏦 Depositado: '+v.toLocaleString('pt-BR')+' moedas');salvar();atualizarTopo();abrirBanco();
+    fixarBanco();estado.banco.saldo+=v;estado.moedas-=v;ex('dep',v);estado.stats.depositos++;somMoeda();mostrar('🏦 Depositado: '+v.toLocaleString('pt-BR')+' moedas');salvar();atualizarTopo();abrirBanco();
   });
-  $('mbody').querySelector('[data-s]').onclick=()=>{
+  const sq=B.querySelector('[data-s]');
+  if(sq)sq.onclick=()=>{
     const s2=fixarBanco(),q=Math.floor(s2);if(q<=0){mostrar('Sua poupança está vazia.');return;}
-    estado.moedas+=q;estado.banco.saldo=s2-q;somMoeda();mostrar('🏦 Você sacou '+q.toLocaleString('pt-BR')+' moedas');salvar();atualizarTopo();abrirBanco();
+    estado.moedas+=q;estado.banco.saldo=s2-q;ex('saq',q);somMoeda();mostrar('🏦 Você sacou '+q.toLocaleString('pt-BR')+' moedas');salvar();atualizarTopo();abrirBanco();
   };
+  B.querySelectorAll('[data-meta]').forEach(b=>b.onclick=()=>{estado.meta={v:Number(b.dataset.meta),nome:b.dataset.nome,ok:false};somClique();salvar();abrirBanco();});
+  const nv=B.querySelector('[data-nova]');if(nv)nv.onclick=()=>{estado.meta=null;somClique();salvar();abrirBanco();};
+  B.querySelectorAll('[data-emp]').forEach(b=>b.onclick=()=>pedirEmp(Number(b.dataset.emp)));
+  const bp=$('bPar');if(bp)bp.onclick=pagarParcela;
+  const bq=$('bQuit');if(bq)bq.onclick=quitarEmp;
+  const bs=$('bSeg');if(bs)bs.onclick=comprarSeg;
 }
 
 /* ---- escola financeira ---- */
@@ -1106,7 +1301,57 @@ const PERGUNTAS=[
  {q:'O que significam juros compostos?',o:['O rendimento também passa a render juros','O dinheiro some com o tempo','O banco devolve só o que você deu'],e:'É o “juros sobre juros”: o dinheiro cresce cada vez mais rápido.'},
  {q:'Gastar mais do que ganha leva a…',o:['Dívidas','Mais poupança','Mais lucro'],e:'Quando se gasta mais do que se ganha, a conta não fecha.'},
  {q:'Um brinquedo custa 80 e você tem 50. O que é mais esperto?',o:['Juntar o que falta antes de comprar','Comprar sem saber como pagar','Desistir de poupar'],e:'Planejar e juntar evita dívidas.'},
- {q:'Qual é uma vantagem de guardar dinheiro no banco?',o:['É mais seguro e ainda rende juros','Ele é gasto mais rápido','Ninguém consegue ver o saldo'],e:'No banco o dinheiro fica protegido e pode render.'}
+ {q:'Qual é uma vantagem de guardar dinheiro no banco?',o:['É mais seguro e ainda rende juros','Ele é gasto mais rápido','Ninguém consegue ver o saldo'],e:'No banco o dinheiro fica protegido e pode render.'},
+ {q:'O que é inflação?',o:['O aumento geral dos preços ao longo do tempo','A queda de todos os preços','Um tipo de imposto'],e:'Com inflação, o mesmo dinheiro compra menos coisas do que antes.'},
+ {q:'Dinheiro parado debaixo do colchão, com os preços subindo, acaba…',o:['Perdendo poder de compra','Rendendo juros','Dobrando de valor'],e:'Dinheiro parado perde valor com a inflação. Por isso é bom deixá-lo render.'},
+ {q:'Para que servem os impostos?',o:['Pagar escolas, hospitais, ruas e outros serviços públicos','Enfeitar a cidade','Aumentar o lucro do mercado'],e:'Os impostos financiam os serviços que todos usamos.'},
+ {q:'Pedir a nota fiscal ajuda a…',o:['Comprovar a compra e garantir seus direitos','Esconder o lucro','Aumentar o preço do produto'],e:'A nota fiscal comprova a compra e ajuda nas trocas e garantias.'},
+ {q:'O que é uma cooperativa?',o:['Um grupo que se une para produzir, comprar ou vender em conjunto','Uma loja de um só dono','Um empréstimo com juros altos'],e:'Na cooperativa, as pessoas somam forças e dividem os resultados.'},
+ {q:'Vender em cooperativa ajuda o pequeno produtor porque…',o:['Ele consegue melhor preço e divide custos','Ele deixa de precisar produzir','Ele paga mais impostos'],e:'Juntos, os produtores negociam melhor e gastam menos.'},
+ {q:'Pagar só o mínimo da fatura do cartão de crédito…',o:['Gera juros muito altos sobre o que ficou devendo','Zera a dívida','Dá desconto na próxima compra'],e:'O restante da fatura vira dívida com juros altos.'},
+ {q:'O cartão de crédito é…',o:['Dinheiro emprestado pelo banco, que você paga depois','Dinheiro de graça','Uma poupança'],e:'No crédito você usa o dinheiro do banco e precisa pagar a fatura.'},
+ {q:'No cartão de débito, o dinheiro…',o:['Sai da sua conta na hora','É emprestado pelo banco','Gera juros'],e:'O débito usa o dinheiro que você já tem na conta.'},
+ {q:'Uma mensagem diz que você ganhou um prêmio, mas precisa pagar uma taxa antes. O que fazer?',o:['Desconfiar: pode ser golpe','Pagar rápido para não perder','Passar sua senha para confirmar'],e:'Prêmio de verdade não pede pagamento antecipado.'},
+ {q:'Quem pode saber a senha do seu banco?',o:['Só você','Seus amigos','O gerente, por telefone'],e:'Nenhum banco pede senha por mensagem ou telefone.'},
+ {q:'Promessa de “ganhar muito dinheiro rápido e sem risco” costuma ser…',o:['Sinal de golpe','Uma oportunidade garantida','Um investimento do governo'],e:'Ganho alto sempre vem com risco alto. Quem promete o contrário quer enganar.'},
+ {q:'Consumo consciente é…',o:['Comprar o que precisa, pensando no custo e no meio ambiente','Comprar tudo que está em promoção','Nunca comprar nada'],e:'É escolher bem, sem desperdício.'},
+ {q:'A promoção “leve 3, pague 2” é boa quando…',o:['Você realmente vai usar os 3','Você não precisa de nenhum','Sempre, não importa'],e:'Se você não precisa, a promoção só faz você gastar mais.'},
+ {q:'Compra por impulso é…',o:['Comprar sem planejar, só pela vontade do momento','Comprar com lista','Comparar três preços'],e:'O impulso faz gastar com coisas que nem eram necessárias.'},
+ {q:'O que ajuda a evitar compras por impulso?',o:['Fazer uma lista e esperar um dia antes de comprar','Ir às compras com fome','Comprar sem olhar o preço'],e:'Esperar um pouco mostra se você quer mesmo aquilo.'},
+ {q:'Você pega 100 emprestados e paga 120 no final. Quanto foram os juros?',o:['20','100','120'],e:'120 − 100 = 20 moedas de juros.'},
+ {q:'Antes de pegar um empréstimo, o mais importante é…',o:['Ver se a parcela cabe no orçamento','Pegar o maior valor possível','Não ler o contrato'],e:'Se a parcela não cabe, a dívida vira bola de neve.'},
+ {q:'Atrasar uma parcela costuma gerar…',o:['Multa e juros extras','Desconto','Prêmio'],e:'O atraso encarece a dívida.'},
+ {q:'Pagar uma dívida antes do prazo costuma…',o:['Reduzir os juros que você pagaria','Aumentar os juros','Cancelar a dívida'],e:'Quitar antes economiza parte dos juros.'},
+ {q:'Por que não colocar todos os ovos na mesma cesta?',o:['Para não perder tudo se algo der errado','Porque ovos quebram','Para gastar mais'],e:'Diversificar espalha o risco.'},
+ {q:'O preço da única cultura que você planta cai. O que teria protegido você?',o:['Plantar culturas variadas','Plantar ainda mais da mesma','Parar de vender'],e:'Com produtos variados, a queda de um é compensada por outro.'},
+ {q:'Quando muita gente quer um produto e há pouco dele, o preço tende a…',o:['Subir','Cair','Ficar sempre igual'],e:'Muita procura e pouca oferta: o preço sobe.'},
+ {q:'Quando sobra produto e pouca gente quer comprar, o preço tende a…',o:['Cair','Subir','Dobrar'],e:'Muita oferta e pouca procura: o preço cai.'},
+ {q:'Por que o pão vale mais que o trigo?',o:['Porque foi transformado e ganhou valor agregado','Porque é mais pesado','Porque o trigo é ruim'],e:'Quem transforma o produto ganha mais.'},
+ {q:'Para ter lucro, o preço de venda deve ser…',o:['Maior que o custo de produção','Igual ao custo de produção','Menor que o custo'],e:'Só sobra dinheiro quando se vende por mais do que custou.'},
+ {q:'Você teve lucro de 30 numa venda de 100. Quanto custou produzir?',o:['70','130','30'],e:'100 − 30 = 70.'},
+ {q:'Para que serve um seguro?',o:['Proteger contra prejuízos de imprevistos','Ganhar juros','Pagar impostos'],e:'Você paga um valor pequeno para não ter um prejuízo grande.'},
+ {q:'Uma boa reserva de emergência cobre cerca de…',o:['3 a 6 meses de gastos','1 dia de gastos','1 ano de festas'],e:'Esse tempo dá folga para resolver imprevistos com calma.'},
+ {q:'Na regra 50-30-20, os 20% vão para…',o:['Guardar e investir','Lazer e passeios','Contas de casa'],e:'50% necessidades, 30% desejos, 20% poupança e investimentos.'},
+ {q:'Na regra 50-30-20, os 50% vão para…',o:['Necessidades, como comida e moradia','Desejos','Presentes'],e:'O essencial vem primeiro.'},
+ {q:'Por que ter uma meta de poupança?',o:['Dá um objetivo e ajuda a guardar com disciplina','Para gastar mais rápido','Não adianta nada'],e:'Com um objetivo claro, fica mais fácil resistir aos gastos.'},
+ {q:'Uma boa meta financeira tem…',o:['Valor e prazo definidos','Só um sonho vago','Nenhuma data'],e:'Quanto e até quando: assim dá para planejar.'},
+ {q:'Quanto mais cedo você começa a poupar, mais…',o:['Os juros compostos trabalham a seu favor','O dinheiro some','Você paga de impostos'],e:'O tempo é o melhor aliado dos juros compostos.'},
+ {q:'O que é renda?',o:['O dinheiro que você recebe, como salário ou vendas','O dinheiro que você gasta','Uma dívida'],e:'Renda é tudo o que entra.'},
+ {q:'O que é despesa?',o:['Tudo o que você gasta','Tudo o que você ganha','Um tipo de lucro'],e:'Despesa é tudo o que sai.'},
+ {q:'Despesa fixa é aquela que…',o:['Se repete todo mês, com valor parecido, como o aluguel','Acontece só uma vez','Nunca precisa ser paga'],e:'Fixas são contas previsíveis, mês após mês.'},
+ {q:'Qual é um exemplo de despesa variável?',o:['Lanche e passeio','Aluguel','Mensalidade da escola'],e:'O valor varia de acordo com as suas escolhas.'},
+ {q:'Você paga uma compra de 37 com uma nota de 50. Qual é o troco?',o:['13','17','23'],e:'50 − 37 = 13.'},
+ {q:'Um produto de 200 está com 25% de desconto. Quanto você paga?',o:['150','175','125'],e:'25% de 200 é 50. Então 200 − 50 = 150.'},
+ {q:'2 kg custam 12 e 3 kg custam 15. Qual sai mais barato por kg?',o:['3 kg por 15, que dá 5 por kg','2 kg por 12, que dá 6 por kg','São iguais'],e:'15 ÷ 3 = 5 e 12 ÷ 2 = 6. Comparar o preço por quilo ajuda a economizar.'},
+ {q:'Parcelar “sem juros” em 5 vezes de 20 significa pagar no total…',o:['100','120','80'],e:'5 × 20 = 100, sem acréscimo.'},
+ {q:'Comprar parcelado com juros costuma sair…',o:['Mais caro que pagar à vista','Mais barato','Sempre igual'],e:'Os juros entram na conta e o total fica maior.'},
+ {q:'Antes de confirmar uma transferência, o mais seguro é conferir…',o:['O nome e os dados de quem vai receber','Só o valor','Nada, é só apertar'],e:'Conferir evita mandar dinheiro para a pessoa errada ou para golpistas.'},
+ {q:'Quem tem uma barraca ou loja deve separar o dinheiro do negócio do dinheiro pessoal para…',o:['Saber se o negócio realmente dá lucro','Pagar mais imposto','Esconder gastos'],e:'Misturar as contas esconde se o negócio está indo bem ou mal.'},
+ {q:'O primeiro passo para controlar o dinheiro é…',o:['Anotar quanto entra e quanto sai','Esconder as contas','Gastar primeiro e ver depois'],e:'Sem anotar, não dá para saber para onde o dinheiro vai.'},
+ {q:'Sobrou dinheiro no fim do mês. O ideal é…',o:['Guardar uma parte antes de gastar com desejos','Gastar tudo','Emprestar sem anotar'],e:'Guardar primeiro garante que a poupança aconteça.'},
+ {q:'“Pagar a si mesmo primeiro” significa…',o:['Separar a poupança assim que o dinheiro entra','Gastar com você antes das contas','Deixar as contas sem pagar'],e:'Se esperar sobrar, quase nunca sobra.'},
+ {q:'Ao emprestar dinheiro a um amigo, o melhor é…',o:['Anotar o valor e combinar o prazo','Esquecer o assunto','Cobrar juros escondidos'],e:'Combinar tudo evita mágoas.'},
+ {q:'Qual destes lugares protege melhor o seu dinheiro?',o:['Um banco ou instituição autorizada','Debaixo do colchão','Com um desconhecido'],e:'Em instituições autorizadas o dinheiro fica mais seguro e ainda pode render.'}
 ];
 let quiz=null;
 function abrirEscola(){
@@ -1132,7 +1377,7 @@ function mostrarPergunta(){
 }
 function fimQuiz(){
   const ac=quiz.ac;let bm=0;
-  estado.joias+=ac;addXP(10*ac);if(ac===3){bm=100;estado.moedas+=bm;}
+  estado.joias+=ac;addXP(10*ac);if(ac===3){bm=100;estado.moedas+=bm;ex('premio',bm);}
   estado.escolaFim=Date.now()+90000;salvar();atualizarTopo();somNivel();
   abrirModal('📚 Escola Financeira','<div style="text-align:center"><p style="font-size:22px;font-weight:900">Você acertou '+ac+' de 3!</p><p style="margin:10px 0">Ganhou <b>+'+ac+' 💎</b> e <b>+'+(10*ac)+' XP</b>'+(bm?' e um bônus de <b>+100 🪙</b>':'')+'.</p><p>Nova aula em 90 segundos.</p></div>');
   quiz=null;
@@ -1161,7 +1406,7 @@ function abrirPedidos(){
   abrirModal('📋 Encomendas',h);
   $('mbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
     const p=estado.pedidos[Number(b.dataset.p)];if((estado.estoque[p.id]||0)<p.q)return;
-    estado.estoque[p.id]-=p.q;estado.moedas+=p.premio;estado.joias+=p.j;estado.stats.pedidos++;addXP(15);somMoeda();
+    estado.estoque[p.id]-=p.q;estado.moedas+=p.premio;ex('venda',p.premio);estado.joias+=p.j;estado.stats.pedidos++;addXP(15);somMoeda();
     estado.pedidos[Number(b.dataset.p)]=geraPedido();mostrar('📋 Entregue! +'+p.premio+' 🪙 +'+p.j+' 💎');salvar();atualizarTopo();abrirPedidos();
   });
   $('mbody').querySelector('[data-trocar]').onclick=()=>{estado.pedidos=[];garantirPedidos();salvar();abrirPedidos();};
@@ -1195,7 +1440,7 @@ function abrirConquistas(){
   abrirModal('🏆 Conquistas',h);
   $('mbody').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
     const m=MISSOES.find(x=>x.id===b.dataset.m);if(!m||estado.missOk[m.id]||m.n()<m.meta)return;
-    estado.missOk[m.id]=true;estado.moedas+=m.m;estado.joias+=m.j;addXP(20);somNivel();mostrar('🏆 Missão cumprida! +'+m.m+' 🪙 +'+m.j+' 💎');salvar();atualizarTopo();abrirConquistas();montarMenu();
+    estado.missOk[m.id]=true;estado.moedas+=m.m;ex('premio',m.m);estado.joias+=m.j;addXP(20);somNivel();mostrar('🏆 Missão cumprida! +'+m.m+' 🪙 +'+m.j+' 💎');salvar();atualizarTopo();abrirConquistas();montarMenu();
   });
 }
 function missoesProntas(){return MISSOES.filter(m=>!estado.missOk[m.id]&&m.n()>=m.meta).length;}
@@ -1227,6 +1472,7 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
+  try{checarEmp();checarMeta();checarEvento();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
@@ -1391,7 +1637,7 @@ function abrirMorroBranco(){
    <p style="margin:6px 0">♻️ <b>Aquaponia:</b> os peixes sujam a água, as plantas limpam e a mesma água volta para os tanques. Água reaproveitada = menos gasto e mais lucro!</p>
    <p style="margin:8px 0">🐟 Você tem <b>${q}</b> peixe(s) • ${v} 🪙 cada</p>
    <button id="bPeixe" class="grande" ${q?'':'disabled'}>Vender ${q} peixe(s) por ${q*v} 🪙</button>`);
-  const b=$('bPeixe');if(b)b.onclick=()=>{const n=estado.estoque.peixe||0;if(!n)return;estado.estoque.peixe=0;estado.moedas+=n*v;estado.stats.vendido+=n*v;addXP(n*3);salvar();atualizarTopo();fecharModal();mostrar('🐟 Vendeu '+n+' peixes por '+n*v+' 🪙');};
+  const b=$('bPeixe');if(b)b.onclick=()=>{const n=estado.estoque.peixe||0;if(!n)return;estado.estoque.peixe=0;estado.moedas+=n*v;ex('venda',n*v);estado.stats.vendido+=n*v;addXP(n*3);salvar();atualizarTopo();fecharModal();mostrar('🐟 Vendeu '+n+' peixes por '+n*v+' 🪙');};
 }
 setInterval(()=>{atualizarRotulosSede();},1000);
 
@@ -1460,7 +1706,7 @@ function abrirNegocio(id,sem){
     semSom=false;
     const b=$('bAlug');if(b)b.onclick=()=>{
       if(estado.moedas<T.custo){mostrar('🪙 Faltam moedas para o primeiro dia de aluguel.');return;}
-      estado.moedas-=T.custo;
+      estado.moedas-=T.custo;ex('negocio',T.custo);
       estado.negocios[id]={nv:1,caixa:0,vendas:0,custos:T.custo,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS};
       addXP(15);somNivel();salvar();atualizarTopo();desenharNegocios();atualizarRotulosSede();
       mostrar('🏷️ Banca alugada! Abasteça com seus produtos.');abrirNegocio(id);
@@ -1498,7 +1744,7 @@ function montarNegBotoes(id){
   box.innerHTML=h;
   $('nSacar').onclick=()=>{
     const q=Math.floor(n.caixa);if(q<=0){mostrar('O caixa está vazio.');return;}
-    n.caixa-=q;estado.moedas+=q;somMoeda();salvar();atualizarTopo();atualizarRotulosSede();atualizarModalNeg(id);
+    n.caixa-=q;estado.moedas+=q;ex('caixa',q);somMoeda();salvar();atualizarTopo();atualizarRotulosSede();atualizarModalNeg(id);
     mostrar('💰 Você sacou '+q.toLocaleString('pt-BR')+' moedas do caixa');
   };
   const up=$('nUp');if(up)up.onclick=()=>{
@@ -1510,7 +1756,7 @@ function montarNegBotoes(id){
   };
   const f=$('nFechar');if(f)f.onclick=()=>{
     Object.entries(n.carga).forEach(([k,q])=>guardar(k,q));
-    estado.moedas+=Math.floor(n.caixa);delete estado.negocios[id];
+    ex('caixa',Math.floor(n.caixa));estado.moedas+=Math.floor(n.caixa);delete estado.negocios[id];
     salvar();atualizarTopo();desenharNegocios();atualizarRotulosSede();fecharModal();mostrar('Banca devolvida. Produtos e caixa voltaram para você.');
   };
 }
@@ -1544,7 +1790,7 @@ function abrirDistrito(id){
   abrirModal('🏘️ Distrito de '+D.nome,h);
   const b=$('bDist');if(b)b.onclick=()=>{
     const q=Math.min(estado.estoque[alvo]||0,LIM-v.q);if(q<=0)return;
-    estado.estoque[alvo]-=q;v.q+=q;const tot=q*p;estado.moedas+=tot;estado.stats.vendido+=tot;addXP(Math.max(2,Math.round(tot/14)));
+    estado.estoque[alvo]-=q;v.q+=q;const tot=q*p;estado.moedas+=tot;ex('venda',tot);estado.stats.vendido+=tot;addXP(Math.max(2,Math.round(tot/14)));
     somMoeda();mostrar('🏘️ '+D.nome+' comprou '+q+' '+PROD[alvo].n+': +'+tot.toLocaleString('pt-BR')+' 🪙');salvar();atualizarTopo();abrirDistrito(id);
   };
 }
@@ -1564,13 +1810,13 @@ function abrirAgro(){
     const [k,q,c]=b.dataset.i.split('-'),qq=Number(q),cc=Number(c);
     if(estado.moedas<qq*cc){mostrar('🪙 Moedas insuficientes.');return;}
     const m=guardar(k,qq);if(!m){mostrar('📦 Celeiro cheio! Venda algo no mercado.');return;}
-    estado.moedas-=m*cc;somClique();salvar();atualizarTopo();montarToolbar();abrirAgro();
+    estado.moedas-=m*cc;ex('insumo',m*cc);somClique();salvar();atualizarTopo();montarToolbar();abrirAgro();
   });
   $('mbody').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{
     const [q,c]=b.dataset.w.split('-').map(Number);
     if(estado.agua>=99){mostrar('💧 Água cheia!');return;}
     if(estado.moedas<c){mostrar('🪙 Moedas insuficientes.');return;}
-    estado.moedas-=c;estado.agua=Math.min(99,estado.agua+q);somAgua();salvar();atualizarTopo();abrirAgro();
+    estado.moedas-=c;ex('agua',c);estado.agua=Math.min(99,estado.agua+q);somAgua();salvar();atualizarTopo();abrirAgro();
   });
 }
 
@@ -1668,6 +1914,8 @@ const DIARIAS=[
  {id:'d7',ic:'🤝',t:'Ajudar a colher 6 plantações de amigos',k:'ajuda',meta:6,m:150,j:1},
  {id:'d8',ic:'⚙️',t:'Produzir 1 item na fábrica',k:'fabrica',meta:1,m:70,j:0,ok:()=>eu_().nivel>=3},
  {id:'d9',ic:'🏷️',t:'Abastecer uma barraca com seus produtos',k:'abastecer',meta:1,m:60,j:0,ok:()=>eu_().nivel>=2},
+ {id:'d11',ic:'🐷',t:'Guardar moedas na poupança (1 depósito)',k:'depositos',meta:1,m:50,j:0,ok:()=>!!eu_().comprados.banco},
+ {id:'d12',ic:'📊',t:'Consultar o Extrato do dia',k:'extrato',meta:1,m:40,j:0},
  {id:'d10',ic:'📚',t:'Acertar 3 perguntas na Escola Financeira',k:'quiz',meta:3,m:60,j:2,ok:()=>!!eu_().comprados.escola}
 ];
 const eu_=()=>VISITA?eu:estado;
@@ -1696,16 +1944,17 @@ function abrirDiarias(){
   });
   h+='<div class="card" style="margin:8px 0;align-items:stretch;text-align:left"><b>🎁 Baú do dia</b><div class="prog"><i style="width:'+Math.min(100,feitas/5*100)+'%"></i></div><div style="display:flex;justify-content:space-between;align-items:center"><small>'+Math.min(feitas,5)+' / 5 missões resgatadas • +400 🪙 +5 💎</small>'+(d.bau?'<span class="ok">✔ Aberto</span>':'<button id="bBau" '+(feitas>=5?'':'disabled')+'>Abrir</button>')+'</div></div>';
   abrirModal('📅 Missões do dia',h);
-  const bp=$('bPresente');if(bp)bp.onclick=()=>{const [m,j]=PRESENTES[seqDia-1];d.presente=true;E.moedas+=m;E.joias+=j;if(VISITA){estado.moedas=E.moedas;estado.joias=E.joias;}somNivel();mostrar('🎁 Presente do dia! +'+m+' 🪙'+(j?' +'+j+' 💎':''));salvarEu();atualizarTopo();atualizarDots();abrirDiarias();};
+  const bp=$('bPresente');if(bp)bp.onclick=()=>{const [m,j]=PRESENTES[seqDia-1];d.presente=true;E.moedas+=m;ex('premio',m);E.joias+=j;if(VISITA){estado.moedas=E.moedas;estado.joias=E.joias;}somNivel();mostrar('🎁 Presente do dia! +'+m+' 🪙'+(j?' +'+j+' 💎':''));salvarEu();atualizarTopo();atualizarDots();abrirDiarias();};
   $('mbody').querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{
     const m=DIARIAS.find(x=>x.id===b.dataset.dm);if(!m||d.ok[m.id]||progDia(m)<m.meta)return;
-    d.ok[m.id]=true;E.moedas+=m.m;E.joias+=m.j;if(VISITA){estado.moedas=E.moedas;estado.joias=E.joias;}somMoeda();mostrar('✅ Missão do dia! +'+m.m+' 🪙'+(m.j?' +'+m.j+' 💎':''));salvarEu();atualizarTopo();atualizarDots();abrirDiarias();});
-  const bb=$('bBau');if(bb)bb.onclick=()=>{if(d.bau||feitas<5)return;d.bau=true;E.moedas+=400;E.joias+=5;if(VISITA){estado.moedas=E.moedas;estado.joias=E.joias;}somNivel();mostrar('🎁 Baú aberto! +400 🪙 +5 💎');salvarEu();atualizarTopo();atualizarDots();abrirDiarias();};
+    d.ok[m.id]=true;E.moedas+=m.m;ex('premio',m.m);E.joias+=m.j;if(VISITA){estado.moedas=E.moedas;estado.joias=E.joias;}somMoeda();mostrar('✅ Missão do dia! +'+m.m+' 🪙'+(m.j?' +'+m.j+' 💎':''));salvarEu();atualizarTopo();atualizarDots();abrirDiarias();});
+  const bb=$('bBau');if(bb)bb.onclick=()=>{if(d.bau||feitas<5)return;d.bau=true;E.moedas+=400;ex('premio',400);E.joias+=5;if(VISITA){estado.moedas=E.moedas;estado.joias=E.joias;}somNivel();mostrar('🎁 Baú aberto! +400 🪙 +5 💎');salvarEu();atualizarTopo();atualizarDots();abrirDiarias();};
 }
 function pontoBtn(id,n){const b=$(id);if(!b)return;let d=b.querySelector('.dot2');if(!n){if(d)d.remove();return;}if(!d){d=document.createElement('span');d.className='dot2';b.appendChild(d);}d.textContent=n;}
 function atualizarDots(){if(VITRINE||!eu_().diaria)return;pontoBtn('btnDiarias',pendentesDia());}
 $('btnDiarias').onclick=()=>{somClique();abrirDiarias();};
 $('btnAmigos').onclick=()=>{somClique();abrirAmigos();};
+$('btnExtrato').onclick=()=>{somClique();if(VISITA){mostrar('👀 Volte para a sua fazenda para ver o extrato.');return;}abrirExtrato();};
 
 /* ---------- amigos: servidor (Supabase) ou modo demonstração ---------- */
 const SUPA={url:'https://mnjjzngkgboxjebvwxxg.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1uamp6bmdrZ2JveGplYnZ3eHhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjE5OTQsImV4cCI6MjExMzQzNzk5NH0.bY90lJUKzg3ka8kD3pk47Wl1IBqwwR7MJTp0mvB8Epg'}; // ← preencher depois de criar o projeto Supabase (veja supabase/LEIAME.md)
@@ -1765,7 +2014,7 @@ async function iniciarSocial(){
   if(VITRINE||socialPronto)return;socialPronto=true;
   try{
     await Soc.iniciar();
-    const b=await Soc.sincronizar();if(b>0){estado.moedas+=b;salvar();atualizarTopo();mostrar('👥 Seus amigos ajudaram! +'+b+' 🪙');}
+    const b=await Soc.sincronizar();if(b>0){estado.moedas+=b;ex('premio',b);salvar();atualizarTopo();mostrar('👥 Seus amigos ajudaram! +'+b+' 🪙');}
     if(eu_().social.pendente){const c=eu_().social.pendente;eu_().social.pendente='';const r=await Soc.adicionar(c);salvar();if(r&&r.ok)mostrar('🤝 '+(r.amigo&&r.amigo.nome||'Amigo')+' agora é seu amigo!');}
     Soc.salvarFazenda().catch(()=>{});
   }catch(e){socialPronto=false;}
@@ -1842,7 +2091,7 @@ function ajudarColher(c){
   if(lista.includes(k))return;
   if(lista.length>=LIMITE_AJUDA){mostrar('🧺 Hoje você já ajudou '+LIMITE_AJUDA+' vezes nessa fazenda. Visite outro amigo!');return;}
   const v=Math.max(6,Math.round(CULTURAS[c.cultura].venda*0.3));
-  lista.push(k);eu.moedas+=v;estado.moedas=eu.moedas;eu.stats.ajuda=(eu.stats.ajuda||0)+1;
+  lista.push(k);eu.moedas+=v;ex('premio',v);estado.moedas=eu.moedas;eu.stats.ajuda=(eu.stats.ajuda||0)+1;
   c.estado='vazio';c.cultura=null;desenharCanteiro(c);somColheita();
   mostrar('🧺 Você ajudou na colheita! +'+v+' 🪙 ('+lista.length+'/'+LIMITE_AJUDA+')');
   $('txtVisita').textContent='👀 Fazenda de '+estado.nome+' • ajudas hoje: '+lista.length+'/'+LIMITE_AJUDA;
