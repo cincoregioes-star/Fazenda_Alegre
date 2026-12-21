@@ -182,7 +182,7 @@ body.visita #gearEsq{display:none!important}
 </div>
 
 <div id="topo">
-  <div class="pill" id="pillNome" title="Toque para mudar o nome" style="cursor:pointer">👩‍🌾 <span id="nomeTxt">Maria</span></div>
+  <div class="pill" id="pillNome" title="Toque para mudar o nome" style="cursor:pointer">👩‍🌾 <span id="nomeTxt">Maria</span> <small id="codTxt" style="opacity:.75;font-size:.7em;margin-left:4px"></small></div>
   <div class="pill" id="nivelWrap"><span id="nivelTxt">1 NÍVEL</span><div id="barra"><div id="barraFill"></div></div></div>
   <div class="pill teste" id="pillTeste">🧪 TESTE</div>
   <div class="pill">🪙 <span id="moedasTxt">150</span></div>
@@ -315,6 +315,7 @@ var calar=false,_emLote=false,_dicaLote=false;
 function mostrar(t){if(calar)return;if(/insuficientes|Faltam moedas|já está usado|Regue um canteiro|Use a mão|Nada pronto|Celeiro cheio|🔒/.test(t))somErro();const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',1900);}
 function atualizarTopo(){
   if($('nomeTxt'))$('nomeTxt').textContent=estado.nome||'Jogador';
+  try{const cd=eu_().social&&eu_().social.codigo;if($('codTxt'))$('codTxt').textContent=(cd&&!VISITA)?'#'+cd:'';}catch(e){}
   mostrarMoedas();
   $('joiasTxt').textContent=estado.joias.toLocaleString('pt-BR');
   $('aguaTxt').textContent=estado.agua;
@@ -2408,7 +2409,7 @@ function ajudarColher(c){
   $('txtVisita').textContent='👀 Fazenda de '+estado.nome+' • ajudas hoje: '+lista.length+'/'+LIMITE_AJUDA;
   salvarEu();atualizarTopo();atualizarDots();Soc.colher(f,1).catch(()=>{});
 }
-setInterval(atualizarDots,2000);
+setInterval(atualizarDots,2000);setInterval(()=>{try{atualizarTopo();}catch(e){}},4000);
 
 montarMapa();criarCanteiros();desenharDecoracoes();desenharTrem();desenharItens();desenharSede();criarNuvens();criarFauna();montarToolbar();zoom=1;centrarCamera();aplicarCamera();atualizarTopo();montarMenu();if(/[?&]teste=1/.test(location.search))alternarTeste(true);
 if(!VITRINE){aplicarCant(estado.cant);cantOK=true;rolarDia();atualizarDots();
