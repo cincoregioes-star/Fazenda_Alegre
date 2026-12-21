@@ -773,6 +773,9 @@ function clicarCanteiro(idx){
       estado.stats.regar++;somAgua();desenharCanteiro(c);
       mostrar(c.regas===2?'💧💧 Regado 2x! Solo escuro, cresce rápido.':'💧 Regado! Regue mais 1x.');
     }else mostrar('💧 Regue um canteiro crescendo (máx. 2x).');
+  }else if(estado.ferramenta==='arrancar'){
+    if(c.estado==='crescendo'){c.estado='vazio';c.cultura=null;c.regas=0;c.adubado=false;desenharCanteiro(c);salvar();if(!_emLote)mostrar('🗑️ Planta arrancada. O canteiro está vazio para plantar outra cultura.');}
+    else mostrar(c.estado==='pronto'?'✨ Esta já está pronta! Colha com a ✋ Mão antes de trocar.':'🗑️ Só dá para arrancar planta que está crescendo.');
   }else if(estado.ferramenta==='adubo'){
     if(c.estado!=='crescendo'){mostrar('🌱 Aduba só canteiro com planta crescendo.');}
     else if(c.adubado){mostrar('🌱 Esse canteiro já foi adubado.');}
@@ -797,8 +800,8 @@ function clicarCanteiro(idx){
 /* ---- modo "lote todo": um toque planta, rega ou colhe o lote inteiro ---- */
 function acaoLote(c){
   const f=estado.ferramenta,lista=canteiros.filter(x=>x.lote===c.lote);
-  const quer=f==='regar'?x=>x.estado==='crescendo'&&x.regas<2:f==='mao'?x=>x.estado==='pronto':x=>x.estado==='vazio';
-  const fez=f==='regar'?(x,r)=>x.regas>r.regas:f==='mao'?(x,r)=>x.estado==='vazio':(x,r)=>x.estado==='crescendo';
+  const quer=f==='regar'?x=>x.estado==='crescendo'&&x.regas<2:f==='arrancar'?x=>x.estado==='crescendo':f==='mao'?x=>x.estado==='pronto':x=>x.estado==='vazio';
+  const fez=f==='regar'?(x,r)=>x.regas>r.regas:f==='arrancar'?(x,r)=>x.estado==='vazio':f==='mao'?(x,r)=>x.estado==='vazio':(x,r)=>x.estado==='crescendo';
   if(CULTURAS[f]&&CULTURAS[f].aqua&&!c.lote.aqua){mostrar('♻️ Hortaliças e tomate só crescem na aquaponia, perto dos tanques de peixe.');return;}
   const m0=estado.moedas;let n=0;
   _emLote=true;calar=true;
@@ -810,6 +813,7 @@ function acaoLote(c){
     n++;
   }}finally{_emLote=false;calar=false;}
   if(f==='regar')mostrar(n?'💧 '+n+' canteiros regados no lote!':(estado.agua<=0?'💧 Sem água! Compre água ou colha para ganhar.':'💧 Nada para regar neste lote.'));
+  else if(f==='arrancar')mostrar(n?'🗑️ '+n+' plantas arrancadas no lote! Agora escolha outra semente e toque no lote para plantar.':(lista.some(x=>x.estado==='pronto')?'✨ As plantas prontas não são arrancadas: colha com a ✋ Mão.':'🗑️ Nada crescendo neste lote.'));
   else if(f==='mao')mostrar(n?'📦 '+n+' colhidos no lote! Venda no mercado 🏪.':(lista.some(x=>x.estado==='pronto')?'📦 Celeiro cheio! Venda no mercado 🏪.':'✋ Nada pronto neste lote.'));
   else{const g=Math.round(m0-estado.moedas);
     mostrar(n?'🌱 '+n+' plantados no lote por '+g.toLocaleString('pt-BR')+' 🪙!':(lista.some(x=>x.estado==='vazio')?'🪙 Moedas insuficientes para plantar.':'Este lote já está todo plantado.'));}
@@ -838,6 +842,7 @@ function montarToolbar(){
   tb.appendChild(lt);
   Object.entries(CULTURAS).filter(([id,c])=>!c.aqua||estado.lotes.includes('Q1')||estado.teste).forEach(([id,c])=>mk(id,c.icoImg?`<img src="${c.icoImg}" alt="">`:c.ico,c.nome,Math.round(c.custo*(estado.comprados.sementes?0.9:1))+' 🪙<br>⏳ '+fmtCurto(tCult(id))));
   mk('regar','💧','Regar');
+  mk('arrancar','🗑️','Arrancar','sem reembolso');
   mk('adubo','🌱','Adubar',(estado.estoque.adubo||0)+' un');
   const col=document.createElement('button');col.className='tool';col.id='btnColherTudo';
   col.innerHTML=`<span class="ico">✨</span>Colher<br><small>tudo</small>`;
