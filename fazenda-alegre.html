@@ -2264,7 +2264,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='21/12 · 15h';
+const VERSAO_JOGO='21/12 · 16h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
@@ -2370,12 +2370,12 @@ async function visitar(amigo){
   document.body.classList.add('visita');
   $('txtVisita').textContent='👀 Fazenda de '+ve.nome+' • ajudas hoje: '+((eu.diaria.ajudas[amigo.id]||[]).length)+'/'+LIMITE_AJUDA;
   const feitas=eu.diaria.ajudas[amigo.id]||[];
-  const cant=(sn.cant||[]).filter(a=>!feitas.includes(a[0]+','+a[1]));
+  const cant=(sn.cant||[]).filter(a=>!feitas.includes(a[0]+','+a[1])).map(a=>feitas.includes('r'+a[0]+','+a[1])?a.slice(0,6).concat([2],a.slice(7)):a);
   reconstruirMundo(cant);irPara(13,11,.9);
   if(!eu.diaria.visitados.includes(amigo.id)){
     eu.diaria.visitados.push(amigo.id);eu.stats.visitas=(eu.stats.visitas||0)+1;salvarEu();
     const n=eu.diaria.visitados.length;mostrar(n>=META_VISITAS?'👥 Meta de visitas de hoje cumprida! Resgate em 📅':'👥 Visita '+n+'/'+META_VISITAS+' de hoje');
-  }else mostrar('👀 Toque nas plantações prontas para ajudar na colheita!');
+  }else mostrar('👀 Toque nas plantas prontas para colher ou nas que estão crescendo para regar!');
   atualizarDots();
 }
 function sairVisita(){
@@ -2388,7 +2388,17 @@ function ajudarColher(c){
   const f=estado.amigoVisita,d=eu.diaria;if(!f)return;
   const lista=d.ajudas[f.id]||(d.ajudas[f.id]=[]),k=c.col+','+c.lin;
   if(!loteLivre(c.lote))return;
-  if(c.estado!=='pronto'){mostrar(c.estado==='crescendo'?'🌱 Ainda crescendo. Volte depois!':'👀 Nada para colher aqui.');return;}
+  if(c.estado==='crescendo'){
+    const kr='r'+k;
+    if(lista.includes(kr)||c.regas>=2){mostrar('💧 Esta planta já foi regada. Procure outra!');return;}
+    if(lista.length>=LIMITE_AJUDA){mostrar('🧺 Hoje você já ajudou '+LIMITE_AJUDA+' vezes nessa fazenda. Visite outro amigo!');return;}
+    lista.push(kr);c.regas=2;eu.moedas+=4;ex('premio',4);estado.moedas=eu.moedas;eu.stats.ajuda=(eu.stats.ajuda||0)+1;
+    desenharCanteiro(c);somAgua();
+    mostrar('💧 Você regou a plantinha do amigo! +4 🪙 ('+lista.length+'/'+LIMITE_AJUDA+')');
+    $('txtVisita').textContent='👀 Fazenda de '+estado.nome+' • ajudas hoje: '+lista.length+'/'+LIMITE_AJUDA;
+    salvarEu();atualizarTopo();atualizarDots();Soc.colher(f,1).catch(()=>{});return;
+  }
+  if(c.estado!=='pronto'){mostrar('👀 Nada para fazer aqui.');return;}
   if(lista.includes(k))return;
   if(lista.length>=LIMITE_AJUDA){mostrar('🧺 Hoje você já ajudou '+LIMITE_AJUDA+' vezes nessa fazenda. Visite outro amigo!');return;}
   const v=Math.max(6,Math.round(CULTURAS[c.cultura].venda*0.3));
