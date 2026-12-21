@@ -128,6 +128,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .gear{position:fixed;top:10px;width:46px;height:46px;border-radius:50%;background:#ffe9a8;border:3px solid #b96a1e;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 3px 0 #8a4d12;z-index:21;padding:0}
 .gear:active{transform:scale(.94)}
 #gearEsq{left:10px}#gearDir{right:10px}
+.tool{position:relative}
+.tool .dot2{position:absolute;top:-8px;right:-6px;background:#e62e2e;color:#fff;border-radius:50%;min-width:22px;height:22px;font-size:13px;line-height:18px;border:2px solid #fff;font-weight:900}
+.dot,.dot2{animation:pulsoDot 1.4s ease-in-out infinite}
+@keyframes pulsoDot{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
 .gear .dot2{position:absolute;top:-6px;right:-6px;background:#e62e2e;color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:12px;line-height:16px;border:2px solid #fff;font-weight:900}
 body.visita #gearEsq{display:none!important}
 .mbtn{display:flex;align-items:center;gap:10px;width:100%;min-width:190px;border:3px solid #6e3a08;background:#ffe9a8;border-radius:14px;padding:5px 12px;text-align:left;font-weight:900;color:#6b3a00;cursor:pointer;font-size:15px;box-shadow:0 3px 0 #8a4d12;position:relative}
@@ -835,7 +839,7 @@ function montarToolbar(){
   Object.entries(CULTURAS).filter(([id,c])=>!c.aqua||estado.lotes.includes('Q1')||estado.teste).forEach(([id,c])=>mk(id,c.icoImg?`<img src="${c.icoImg}" alt="">`:c.ico,c.nome,Math.round(c.custo*(estado.comprados.sementes?0.9:1))+' 🪙<br>⏳ '+fmtCurto(tCult(id))));
   mk('regar','💧','Regar');
   mk('adubo','🌱','Adubar',(estado.estoque.adubo||0)+' un');
-  const col=document.createElement('button');col.className='tool';
+  const col=document.createElement('button');col.className='tool';col.id='btnColherTudo';
   col.innerHTML=`<span class="ico">✨</span>Colher<br><small>tudo</small>`;
   col.onclick=()=>{somClique();let n=0,cheio=false;for(const c of canteiros){if(c.estado==='pronto'){if(!colherCanteiro(c)){cheio=true;break;}n++;}}if(n){somColheita();mostrar('📦 '+n+' colhidos! Venda no mercado 🏪 para ganhar moedas.');}else if(!cheio)mostrar('Nada pronto para colher.');salvar();atualizarTopo();};
   tb.appendChild(col);
@@ -1721,7 +1725,7 @@ function montarMenu(){
   const M=$('menuEsq');if(!M)return;
   const mk=(img,ico,nome,fn,lk,dot)=>`<button class="mbtn${lk?' lk':''}" data-f="${fn}">${dot?'<span class="dot">'+dot+'</span>':''}${img?'<img src="'+img+'" alt="">':'<span class="ei">'+ico+'</span>'}${lk?'🔒 Nv '+lk:nome}</button>`;
   M.innerHTML=
-    mk('img-caixa-maca.webp','','Mercado','mercado')+
+    mk('img-caixa-maca.webp','','Mercado','mercado',0,Math.min(99,totalEstoque())||'')+
     mk('img-cesta.webp','','Loja','loja')+
     mk('','📋','Pedidos','pedidos',estado.nivel<2&&!estado.teste?2:0)+
     mk('img-trofeu1.webp','','Metas','conq',0,missoesProntas()||'')+
@@ -1747,7 +1751,8 @@ setInterval(()=>{
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
-  const mb=document.querySelector('.mbtn .dot');const np=missoesProntas();if((np||0)!==(mb?Number(mb.textContent):0))montarMenu();
+  const sig=missoesProntas()+'|'+Math.min(99,totalEstoque());if(sig!==window._sigMenu){window._sigMenu=sig;montarMenu();}
+  try{const bc=document.getElementById('btnColherTudo');if(bc&&!VISITA){const n=canteiros.filter(c=>c.estado==='pronto').length;let d=bc.querySelector('.dot2');if(!n){if(d)d.remove();}else{if(!d){d=document.createElement('span');d.className='dot2';bc.appendChild(d);}d.textContent=n;}}}catch(e){}
 },1000);
 
 $('btnGaleria').onclick=()=>{$('painel').style.display='none';abrirGaleria(0);};
