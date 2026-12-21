@@ -80,4 +80,4 @@ Arte 3D gerada com Flow. Fonte Dancing Script (licença SIL OFL). Jogo e projeto
 | Milho | 6 h | | Couve (aquaponia) | 8 h |
 | Morango | 12 h | | | |
 
-Regar encurta o tempo. Ao passar o mouse ou tocar num canteiro, o jogo mostra por 3 segundos o nome da cultura, a fase e quanto falta para colher. Em **⚙️ → Organizar a fazenda** há o **modo aula** (tempos 120× mais rápidos, de 30 s a 36 min) para uso em sala.
+Regar encurta o tempo. Ao passar o mouse ou tocar num canteiro, o jogo mostra por 3 segundos o nome da cultura, a fase e quanto falta para colher.

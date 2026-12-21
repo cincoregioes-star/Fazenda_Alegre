@@ -262,7 +262,7 @@ const CULTURAS={
   tomate:{nome:'Tomate',ico:'🍅',custo:26,tempo:86400,venda:230,xp:62,aqua:true}
 };
 /* tempo de cultivo (segundos): horas para as culturas rápidas, 1 a 3 dias para as lentas. Modo aula: 120x mais rápido */
-function tCult(cid){return CULTURAS[cid].tempo/(estado.aula?120:1);}
+function tCult(cid){return CULTURAS[cid].tempo;}
 function fmtLongo(s){s=Math.max(0,Math.round(s));
   if(s>=86400){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600);return d+(d>1?' dias':' dia')+(h?' '+h+' h':'');}
   if(s>=3600){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+' h'+(m?' '+m+' min':'');}
@@ -909,13 +909,10 @@ function abrirOrganizar(){
   modalAtual='organizar';
   abrirModal('✥ Organizar a fazenda','<p><b>Este botão não apaga o seu progresso.</b> Moedas, nível, lotes, plantações e animais ficam como estão. Aqui você só muda a <b>posição</b> dos animais e das construções.</p>'+
     '<button class="grande" id="bMover">'+(estado.modoMover?'✅ Desligar modo mover':'✥ Ligar modo mover (casas, prédios, árvores, animais)')+'</button>'+
-    '<button class="grande" id="bAula" style="background:#7a5cc8">'+(estado.aula?'✅ Modo aula LIGADO: tempos 120× mais rápidos':'⏱️ Ligar modo aula (tempos 120× mais rápidos)')+'</button>'+
-    '<p style="font-size:12px;color:#7a4a10;margin:-4px 0 8px">Tempo real: culturas levam de 1 hora a 3 dias. No modo aula, de 30 segundos a 36 minutos. Vale só para o que você plantar depois de ligar.</p>'+
     '<button class="grande" id="bRest" style="background:#c9a36a">↺ Voltar itens aos lugares originais</button>'+
     '<button class="grande" id="bGal" style="background:#5aa8e8">🖼️ Ver fazendas no nível máximo</button>');
   $('bMover').onclick=()=>{estado.modoMover=!estado.modoMover;document.body.classList.toggle('mover',estado.modoMover);salvar();fecharModal();mostrar(estado.modoMover?'✥ Modo mover LIGADO: arraste os itens':'✥ Modo mover desligado');};
   $('bGal').onclick=()=>abrirGaleria(0);
-  $('bAula').onclick=()=>{estado.aula=!estado.aula;salvar();abrirOrganizar();mostrar(estado.aula?'⏱️ Modo aula ligado: novas plantações crescem 120× mais rápido.':'⏱️ Tempo real: as próximas plantações levam horas ou dias.');};
   $('bRest').onclick=()=>{
     abrirModal('⚠️ Voltar itens aos lugares originais?','<p>Os animais e as construções <b>voltam para as posições de fábrica</b> e você perde a arrumação que fez.</p><p style="margin-top:6px">Seu progresso <b>não</b> é apagado.</p><button class="grande" id="bSim" style="background:#e0603a">Sim, voltar aos lugares originais</button><button class="grande" id="bNao">Cancelar</button>');
     $('bNao').onclick=abrirOrganizar;
