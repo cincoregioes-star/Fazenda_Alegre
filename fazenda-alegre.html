@@ -2268,6 +2268,8 @@ const Soc={
   async iniciar(){
     const S=eu_().social;
     if(ONLINE){
+      /* identidade de demonstração (ou inválida) guardada antes de ligar o servidor: descarta e registra de verdade */
+      if(S.id&&!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(S.id)&&S.segredo)){S.id=null;S.segredo=null;S.codigo=null;S.demo=null;}
       if(!S.id){const r=await rpc('registrar',{p_nome:estado.nome});S.id=r.id;S.segredo=r.segredo;S.codigo=r.codigo;salvar();}
     }else{
       if(!S.id){S.id='demo-'+codigoAleat();S.codigo=codigoAleat();}
@@ -2284,7 +2286,18 @@ const Soc={
     const dm=eu_().social.demo;if(dm.some(a=>a.codigo===codigo))return {erro:'Esse amigo já está na sua lista.'};
     const a={id:'bot'+(4+dm.length),nome:'Amigo '+codigo,nivel:3+dm.length,codigo};dm.push(a);BOTS.push({id:a.id,nome:a.nome,nivel:a.nivel,lotes:['A','B','N1','E1'].slice(0,2+dm.length%3)});salvar();return {ok:true,amigo:a};
   },
-  async listar(){if(ONLINE)return rpc('listar_amigos',{p_id:eu_().social.id,p_segredo:eu_().social.segredo});return eu_().social.demo.slice();},
+  async listar(){
+    if(!ONLINE)return eu_().social.demo.slice();
+    const chamar=()=>rpc('listar_amigos',{p_id:eu_().social.id,p_segredo:eu_().social.segredo});
+    try{return await chamar();}
+    catch(e){
+      /* o servidor não reconhece esta identidade (400/401/403): registra de novo, uma vez */
+      if(/ (400|401|403)$/.test(String(e.message))&&!Soc._re){
+        Soc._re=1;try{const S=eu_().social;S.id=null;S.segredo=null;S.codigo=null;S.demo=null;await Soc.iniciar();return await chamar();}finally{Soc._re=0;}
+      }
+      throw e;
+    }
+  },
   async ver(amigo){
     if(ONLINE)return rpc('ver_fazenda',{p_id:eu_().social.id,p_segredo:eu_().social.segredo,p_amigo:amigo.id});
     let b=BOTS.find(x=>x.id===amigo.id);if(!b){b={id:amigo.id,nome:amigo.nome,nivel:amigo.nivel,lotes:['A','B','N1']};}
@@ -2331,6 +2344,7 @@ async function abrirAmigos(){
   $('bAdd').onclick=async()=>{const c=$('inCodigo').value;$('bAdd').disabled=true;try{const r=await Soc.adicionar(c);if(r&&r.ok){mostrar('🤝 '+r.amigo.nome+' agora é seu amigo!');somMoeda();salvar();}else mostrar('⚠️ '+((r&&r.erro)||'Não deu certo.'));}catch(e){mostrar('📡 Sem conexão com o servidor.');}if(modalAtual==='amigos')abrirAmigos();};
   try{
     const L=await Soc.listar();if(modalAtual!=='amigos')return;
+    const cb=document.querySelector('.codigoBox');if(cb&&eu_().social.codigo)cb.textContent=eu_().social.codigo;
     const box=$('listaAmigos');if(!box)return;
     box.innerHTML=!L.length?'<p style="margin:8px 0">Você ainda não tem amigos. Toque em <b>Convidar amigos</b>!</p>':L.map(a=>'<div class="amigoLinha"><div><b>'+String(a.nome).replace(/</g,'&lt;')+'</b><small>Nível '+(a.nivel||1)+(d.visitados.includes(a.id)?' • ✔ visitado hoje':'')+'</small></div><button class="btnMini" data-v="'+a.id+'">Visitar</button></div>').join('');
     box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>visitar(L.find(x=>x.id===b.dataset.v)));
