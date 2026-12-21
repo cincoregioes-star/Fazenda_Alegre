@@ -269,7 +269,7 @@ function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
 const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
-  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
+  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
 const VITRINE=/[?&]vitrine=1/.test(location.search);
 let VISITA=false,eu=null,cantOK=false;
@@ -286,7 +286,7 @@ const mundo=document.getElementById('mundo'), palco=document.getElementById('pal
 const $=id=>document.getElementById(id);
 
 function salvar(){if(VITRINE||VISITA)return;try{if(cantOK)estado.cant=empacotarCant();}catch(e){}try{localStorage.setItem('fazendaAlegrePC',JSON.stringify(estado));}catch(e){}}
-var calar=false,_emLote=false;
+var calar=false,_emLote=false,_dicaLote=false;
 function mostrar(t){if(calar)return;if(/insuficientes|Faltam moedas|já está usado|Regue um canteiro|Use a mão|Nada pronto|Celeiro cheio|🔒/.test(t))somErro();const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',1900);}
 function atualizarTopo(){
   if($('nomeTxt'))$('nomeTxt').textContent=estado.nome||'Jogador';
@@ -515,6 +515,8 @@ function desenharCercas(){
         let src=pref+(eixoLin?'1':'2')+'.webp',w=54;
         if(livre&&L.casa&&nc===18&&nl===L.l+5){src='img-cerca4.webp';w=50;}
         const o=addObj(src,nc,nl,w,{dy:11,cls:'cerca'});
+        const sk=src.indexOf('cercav1')>=0?-4:src.indexOf('cercav2')>=0?4:src.indexOf('cerca1')>=0?-5.5:src.indexOf('cerca2')>=0?4.8:0;
+        if(sk)o.style.transform='translate(-50%,-50%) skewY('+sk+'deg)';
       });
     });
     // lotes liberados: ocupados (casa) também são lote; cerca já cobre a borda
@@ -763,10 +765,14 @@ function montarToolbar(){
   const mk=(id,ico,nome,extra='')=>{
     const b=document.createElement('button');b.className='tool'+(estado.ferramenta===id?' sel':'');
     b.innerHTML=`<span class="ico">${ico}</span>${nome}${extra?`<br><small>${extra}</small>`:''}`;
-    b.onclick=()=>{somClique();estado.ferramenta=id;montarToolbar();salvar();};
+    b.onclick=()=>{somClique();estado.ferramenta=id;if(CULTURAS[id]){estado.ultCultura=id;if(!estado.loteTodo&&!_dicaLote){_dicaLote=true;mostrar('💡 Para plantar o lote inteiro com um toque, ligue o botão 🧺 Lote.');}}montarToolbar();salvar();};
     tb.appendChild(b);
   };
   mk('mao','✋','Mão');
+  const lt=document.createElement('button');lt.className='tool'+(estado.loteTodo?' sel':'');
+  lt.innerHTML='<span class="ico">🧺</span>Lote<br><small>todo: '+(estado.loteTodo?'sim':'não')+'</small>';
+  lt.onclick=()=>{somClique();estado.loteTodo=!estado.loteTodo;montarToolbar();salvar();mostrar(estado.loteTodo?'🧺 Lote todo LIGADO: escolha a semente e toque num canteiro para plantar o lote inteiro (também rega e colhe).':'🧺 Lote todo desligado: um canteiro por vez.');};
+  tb.appendChild(lt);
   Object.entries(CULTURAS).filter(([id,c])=>!c.aqua||estado.lotes.includes('Q1')||estado.teste).forEach(([id,c])=>mk(id,c.icoImg?`<img src="${c.icoImg}" alt="">`:c.ico,c.nome,Math.round(c.custo*(estado.comprados.sementes?0.9:1))+' 🪙'));
   mk('regar','💧','Regar');
   mk('adubo','🌱','Adubar',(estado.estoque.adubo||0)+' un');
@@ -774,10 +780,6 @@ function montarToolbar(){
   col.innerHTML=`<span class="ico">✨</span>Colher<br><small>tudo</small>`;
   col.onclick=()=>{somClique();let n=0,cheio=false;for(const c of canteiros){if(c.estado==='pronto'){if(!colherCanteiro(c)){cheio=true;break;}n++;}}if(n){somColheita();mostrar('📦 '+n+' colhidos! Venda no mercado 🏪 para ganhar moedas.');}else if(!cheio)mostrar('Nada pronto para colher.');salvar();atualizarTopo();};
   tb.appendChild(col);
-  const lt=document.createElement('button');lt.className='tool'+(estado.loteTodo?' sel':'');
-  lt.innerHTML='<span class="ico">🧺</span>Lote<br><small>todo: '+(estado.loteTodo?'sim':'não')+'</small>';
-  lt.onclick=()=>{somClique();estado.loteTodo=!estado.loteTodo;montarToolbar();salvar();mostrar(estado.loteTodo?'🧺 Lote todo LIGADO: um toque planta, rega ou colhe o lote inteiro.':'🧺 Lote todo desligado: um canteiro por vez.');};
-  tb.appendChild(lt);
 }
 /* arrastar + zoom com limite mínimo de 60% */
 let toques={};
@@ -1354,42 +1356,100 @@ function empreitadaColher(L,replantar){
   mostrar('👨‍🌾 Empreitada: '+n+' colhidos'+(corte?', o ajudante ficou com '+corte+' (≈'+valorCorte+' 🪙)':'')+(replantar?' e '+pl+' replantados ('+gasto+' 🪙)':'')+'.');
   abrirEquipe();
 }
+function culCap(){const u=estado.ultCultura;return u&&CULTURAS[u]?u:'trigo';}
+function restamCap(k){return Math.max(0,Math.ceil((k.fimTs-Date.now())/1000));}
 function contratarCapataz(){
   const c=salCap();
   if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o salário é '+c+'.');return;}
   estado.moedas-=c;ex('mao',c);
-  estado.capataz={restam:((estado.capataz&&estado.capataz.restam)||0)+CAP_SEG,col:(estado.capataz&&estado.capataz.col)||0};
+  const agora=Date.now(),k=estado.capataz;
+  if(k&&k.fimTs>agora){k.fimTs+=CAP_SEG*1000;}
+  else estado.capataz={fimTs:agora+CAP_SEG*1000,ult:agora,col:0};
   somMoeda();salvar();atualizarTopo();mostrar('👷 Capataz contratado por mais '+(CAP_SEG/60)+' minutos.');abrirEquipe();
 }
-function trabalhoCapataz(){
-  const k=estado.capataz;if(!k||VISITA||VITRINE)return;
-  k.restam--;
-  if(k.restam<=0){estado.capataz=null;salvar();mostrar('👷 O contrato do capataz terminou. Ele colheu '+(k.col||0)+' canteiros.');return;}
-  if(k.restam%3!==0)return;
+/* ações ao vivo: a cada 3 s ele faz até 2 serviços (colher+replantar, regar ou plantar vazio) */
+function capatazAcoes(max){
   let feitos=0;calar=true;
   try{for(const c of canteiros){
-    if(feitos>=2)break;
+    if(feitos>=max)break;
     if(!loteLivre(c.lote))continue;
     if(c.estado==='pronto'){
       const cid=c.cultura;
       if(!colherCanteiro(c))break;
-      k.col=(k.col||0)+1;feitos++;
+      estado.capataz.col=(estado.capataz.col||0)+1;feitos++;
       const custo=custoSemente(cid);
       if(estado.moedas>=custo){estado.moedas-=custo;ex('plantio',custo);plantarCanteiro(c,cid);}
     }else if(c.estado==='crescendo'&&c.regas<2){
       c.regas++;const rest=Math.max(0,c.fim-Date.now());c.fim=Date.now()+rest*(c.regas===1?0.65:0.55);
       estado.stats.regar++;desenharCanteiro(c);feitos++;
+    }else if(c.estado==='vazio'){
+      const cid=culCap(),cult=CULTURAS[cid];
+      if(cult.aqua&&!c.lote.aqua)continue;
+      const custo=custoSemente(cid);if(estado.moedas<custo)continue;
+      estado.moedas-=custo;ex('plantio',custo);plantarCanteiro(c,cid);feitos++;
     }
   }}finally{calar=false;}
   if(feitos){salvar();atualizarTopo();}
 }
+/* tempo em que o jogo ficou fechado (ou a aba em segundo plano): o capataz "trabalhou" nesse período */
+function capatazOffline(dt){
+  let orc=Math.floor(dt*2/3);if(orc<=0)return;
+  const agoraMs=Date.now(),cid0=culCap();
+  let col=0,pl=0,gasto=0,cheio=false;
+  calar=true;
+  try{for(const c of canteiros){
+    if(orc<=0||cheio)break;
+    if(!loteLivre(c.lote))continue;
+    let cid=c.cultura,primeira,novo=false;
+    if(c.estado==='pronto')primeira=0;
+    else if(c.estado==='crescendo')primeira=Math.max(0,(c.fim-(agoraMs-dt*1000))/1000);
+    else{
+      cid=cid0;if(CULTURAS[cid].aqua&&!c.lote.aqua)continue;
+      const cs0=custoSemente(cid);if(estado.moedas<cs0)continue;
+      estado.moedas-=cs0;ex('plantio',cs0);gasto+=cs0;pl++;novo=true;primeira=null;
+    }
+    const cult=CULTURAS[cid],ciclo=Math.max(6,cult.tempo*(estado.comprados.trator?0.85:1)*(cult.aqua?0.7:0.3575)),acoes=cult.aqua?1:3;
+    if(primeira===null)primeira=ciclo;
+    let n=primeira<=dt?1+Math.floor((dt-primeira)/ciclo):0;
+    n=Math.min(n,Math.floor(orc/acoes));
+    let feitos=0;
+    for(let i=0;i<n;i++){if(!guardar(cid,1)){cheio=true;break;}feitos++;}
+    orc-=Math.max(1,feitos*acoes);col+=feitos;
+    if(feitos){estado.stats.colher+=feitos;addXP(cult.xp*feitos);estado.agua=Math.min(99,estado.agua+feitos);}
+    if(cheio&&feitos<n){c.estado='pronto';c.cultura=cid;desenharCanteiro(c);continue;}
+    if(feitos>0){
+      const cs=custoSemente(cid);let pagos=0;
+      for(let i=0;i<feitos;i++){if(estado.moedas<cs)break;estado.moedas-=cs;ex('plantio',cs);gasto+=cs;pagos++;}
+      if(pagos<feitos){c.estado='vazio';c.cultura=null;c.regas=0;desenharCanteiro(c);continue;}
+      const cur=Math.max(0,dt-(primeira+(feitos-1)*ciclo));
+      plantarCanteiro(c,cid);c.regas=2;c.ini=agoraMs-cur*1000;c.fim=agoraMs+Math.max(1,ciclo-cur)*1000;
+    }else if(novo){
+      plantarCanteiro(c,cid);c.regas=2;c.ini=agoraMs-dt*1000;c.fim=agoraMs+Math.max(1,ciclo-dt)*1000;
+    }else if(c.estado==='crescendo'){
+      c.regas=2;c.fim=agoraMs+Math.max(0,c.fim-agoraMs)*0.6;desenharCanteiro(c);
+    }
+  }}finally{calar=false;}
+  const k=estado.capataz;if(k)k.col=(k.col||0)+col;
+  if(col||pl||gasto){salvar();atualizarTopo();mostrar('👷 Enquanto você esteve fora, o capataz colheu '+col+', plantou '+pl+' e gastou '+gasto.toLocaleString('pt-BR')+' 🪙 em sementes.');}
+}
+function trabalhoCapataz(){
+  const k=estado.capataz;if(!k||VISITA||VITRINE)return;
+  if(!k.fimTs)k.fimTs=Date.now()+(k.restam||0)*1000;   // contrato de versão anterior
+  const agora=Date.now();if(!k.ult)k.ult=agora;
+  const ate=Math.min(agora,k.fimTs),dt=(ate-k.ult)/1000;
+  if(dt>=8){capatazOffline(Math.floor(dt));k.ult=ate;}
+  else if(dt>=3){capatazAcoes(2);k.ult=ate;}
+  if(agora>=k.fimTs){const n=k.col||0;estado.capataz=null;salvar();mostrar('👷 O contrato do capataz terminou. Ele colheu '+n+' canteiros.');}
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)salvar();else try{trabalhoCapataz();}catch(e){}});
+window.addEventListener('pagehide',()=>salvar());
 function abrirEquipe(){
   if(VISITA){mostrar('👀 Volte para a sua fazenda para chamar a equipe.');return;}
   modalAtual='equipe';
   const k=estado.capataz,sal=salCap();
   let h='<h3 style="margin-top:0">👷 Capataz <small>(salário por tempo)</small></h3>'+
-    '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: rega, colhe e replanta sozinho enquanto o jogo está aberto. Você paga o <b>salário adiantado</b> por '+(CAP_SEG/60)+' minutos.</p>'+
-    (k?'<p>✅ Trabalhando: restam <b>'+fmt(k.restam)+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros</p>':'')+
+    '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: planta o que está vazio, rega, colhe e replanta sozinho. Ele trabalha mesmo com o jogo fechado: quando você voltar, o serviço do período já está feito. Você paga o <b>salário adiantado</b> por '+(CAP_SEG/60)+' minutos (o relógio corre sem parar).</p>'+
+    (k?'<p>✅ Trabalhando: restam <b>'+fmt(restamCap(k))+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros</p>':'')+'<p style="font-size:13px">🌱 Ele planta os canteiros vazios com a última semente que você escolheu: <b>'+CULTURAS[culCap()].nome+'</b>.</p>'+
     '<button class="grande" id="bCap" style="margin-top:6px">👷 '+(k?'Renovar':'Contratar')+' capataz ('+sal.toLocaleString('pt-BR')+' 🪙)</button>'+
     '<h3>🧑‍🌾 Ajudante <small>(empreitada)</small></h3>'+
     '<p style="font-size:13px">Paga só pelo serviço combinado. O valor é <b>descontado da colheita</b>: o ajudante fica com '+Math.round(EMP_PCT*100)+'% do que colher (ou '+Math.round(EMP_PCT_REP*100)+'% se também <b>replantar</b> o lote, e as sementes saem do seu bolso).</p>';
