@@ -98,8 +98,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile .hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:6;cursor:pointer}
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
+.proibido{animation:tremer .3s 3;filter:drop-shadow(0 0 6px #e62e2e) !important}
+@keyframes tremer{0%,100%{transform:translate(-50%,-100%)}25%{transform:translate(calc(-50% - 6px),-100%)}75%{transform:translate(calc(-50% + 6px),-100%)}}
 .mover .obj[data-k]{pointer-events:auto;cursor:move;filter:drop-shadow(0 0 3px #ffd23a)}
-.mover .item.ponto{cursor:move}
 .obj{position:absolute;pointer-events:none;-webkit-user-drag:none;transform:translate(-50%,-100%)}
 /* o trem foi desenhado mais "deitado" que o trilho: o skew deixa as rodas na mesma inclinação do trilho */
 .trem{transform:translate(-50%,-100%) skewY(-9.5deg);transform-origin:50% 76%}
@@ -484,7 +485,7 @@ function addObj(src,c,l,w,extra={}){
   im.className='obj'+(extra.cls?' '+extra.cls:'');im.src=src;im.draggable=false;im.style.width=w+'px';
   im.style.left=q.x+'px';im.style.top=(q.y+(extra.dy??12))+'px';im.style.zIndex=extra.z??zDe(c,l);
   if(extra.id)im.id=extra.id;
-  if(extra.cls&&/\b(dec|sede)\b/.test(extra.cls)){const k=src+'@'+c+','+l;im.dataset.k=k;aplicarDpos(im,k);}
+  if(extra.cls&&/\bmovel\b/.test(extra.cls)){const k=src+'@'+c+','+l;im.dataset.k=k;aplicarDpos(im,k);}
   mundo.appendChild(im);return im;
 }
 function aplicarDpos(el,k){
@@ -605,13 +606,13 @@ function desenharCanteiro(c){
 }
 function desenharDecoracoes(){
   mundo.querySelectorAll('.dec').forEach(e=>e.remove());
-  const D=(src,c,l,w,dy)=>{const o=addObj(src,c,l,w,{dy:dy??10,cls:'dec'});return o;};
+  const D=(src,c,l,w,dy,fixo)=>{const o=addObj(src,c,l,w,{dy:dy??10,cls:fixo?'dec':'dec movel'});return o;};
   // casas, poço, espantalho dentro dos lotes liberados
-  LOTES.filter(L=>L.casa).forEach(L=>D('img-casa.webp',L.casa[0]+0.5,L.casa[1]+0.5,130,22));
-  D('img-poco.webp',17,1,70,14);
-  D('img-espantalho.webp',13,17,68,14);
+  LOTES.filter(L=>L.casa).forEach(L=>D('img-casa.webp',L.casa[0]+0.5,L.casa[1]+0.5,130,22,true));
+  D('img-poco.webp',17,1,70,14,true);
+  D('img-espantalho.webp',13,17,68,14,true);
   // lagoa com jangada (decoração, fora dos lotes)
-  D('img-lagoa.webp',28.5,43.3,300,40);
+  D('img-lagoa.webp',36.5,48.6,260,36);
   // estação (sino) e trem estacionado
   const est=addObj('img-estacao.webp',24,27.6,230,{dy:30,cls:'dec estacao',id:'estacao'});
   // árvores nativas, carnaúbas, cajueiros, turbinas nas sobras do mapa
@@ -623,7 +624,7 @@ function desenharDecoracoes(){
    ['img-poco.webp',6,23,58],['img-caju2.webp',12,23,80],['img-carnauba.webp',30,22,54],
    ['img-carnauba.webp',0,41,60],['img-caju.webp',0,44,90],['img-carnauba2.webp',0,48,56],['img-caju2.webp',0,52,88],
    ['img-carnauba2.webp',39,41,58],['img-caju.webp',39,45,86],['img-carnauba.webp',39,49,60],['img-caju2.webp',39,53,84],
-   ['img-carnauba.webp',9,53.6,60],['img-carnauba2.webp',23,41,56],['img-caju.webp',16,41.4,80],['img-carnauba.webp',23,47,52],['img-caju2.webp',16.8,47.3,76]
+   ['img-carnauba.webp',9,53.6,60],['img-carnauba2.webp',23,41,56],['img-caju.webp',16,41.4,80]
   ].forEach(([src,c,l,w])=>D(src,c,l,w,12));
   {const pv=document.createElement('div');pv.className='pvila dec';const q=isoXY(17.6,41.4);pv.style.left=q.x+'px';pv.style.top=(q.y+12)+'px';pv.style.zIndex=zDe(17,41)+1;
    pv.innerHTML='<img src="img-placa2.webp" style="height:100px" alt=""><div class="tx" style="top:36%;font-size:10px">VILA<br>FINANCEIRA<br>🏗️ Loja</div>';mundo.appendChild(pv);}
@@ -849,13 +850,32 @@ function montarToolbar(){
   col.onclick=()=>{somClique();let n=0,cheio=false;for(const c of canteiros){if(c.estado==='pronto'){if(!colherCanteiro(c)){cheio=true;break;}n++;}}if(n){somColheita();mostrar('📦 '+n+' colhidos! Venda no mercado 🏪 para ganhar moedas.');}else if(!cheio)mostrar('Nada pronto para colher.');salvar();atualizarTopo();};
   tb.appendChild(col);
 }
+/* ---- onde NÃO pode deixar uma decoração ---- */
+function zonaProibida(k,pos){
+  const m=/@(-?[\d.]+),(-?[\d.]+)$/.exec(k);if(!m)return '';
+  const q=isoXY(+m[1],+m[2]),x=q.x+pos.x,y=q.y+pos.y;
+  const sm=(y+OFFY)/21,df=x/36,c=(sm+df)/2,l=(sm-df)/2;
+  if(c<-0.5||c>40.5||l<-0.5||l>54.5)return 'Essa área fica fora da sua fazenda.';
+  for(const L of LOTES){if(L.aqua)continue;if(c>L.c-0.4&&c<L.c+L.w+0.4&&l>L.l-0.4&&l<L.l+L.h+0.4)return 'Aqui é um lote de plantio. Escolha outro lugar.';}
+  if(c>18.2&&c<21.8)return 'Aqui passam a estrada e os trilhos do trem.';
+  if(l>21.2&&l<23.8)return 'Aqui é a estrada entre os lotes.';
+  if(Math.abs(l-LIN_RUA)<1.8)return 'Aqui é a rua da vila.';
+  for(const t of Object.keys(SLOTS))for(const sl of SLOTS[t])if(Math.hypot(c-sl[0],l-sl[1])<1.8)return 'Este lugar é reservado para os animais e construções da loja.';
+  for(const id in POS_PADRAO){const p=POS_PADRAO[id],pc=(((p.y+OFFY)/21)+p.x/36)/2,pl=(((p.y+OFFY)/21)-p.x/36)/2;if(Math.hypot(c-pc,l-pl)<1.6)return 'Já existe um item da fazenda perto daqui.';}
+  if(Math.hypot(c-24,l-27.6)<3)return 'Aqui fica a estação do trem.';
+  return '';
+}
+function alertaProibido(txt){
+  mostrar('🚫 Lugar proibido! '+txt+' A decoração voltou ao lugar anterior.');
+  try{somErro();}catch(e){}
+}
 /* arrastar + zoom com limite mínimo de 60% */
 let toques={},arrD=null;
 mundo.addEventListener('pointerdown',e=>{
   if(!estado.modoMover||VISITA||VITRINE)return;
   const el=e.target.closest&&e.target.closest('[data-k]');if(!el)return;
   const k=el.dataset.k;if(!estado.dpos)estado.dpos={};
-  arrD={el,k,pos:estado.dpos[k]||{x:0,y:0}};e.preventDefault();
+  arrD={el,k,pos:estado.dpos[k]||{x:0,y:0}};arrD.ini={x:arrD.pos.x,y:arrD.pos.y};e.preventDefault();
 });
 palco.addEventListener('pointerdown',e=>{toques[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,cap:false};});
 palco.addEventListener('pointermove',e=>{
@@ -880,7 +900,17 @@ palco.addEventListener('pointermove',e=>{
     if(el){el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.zIndex=100+Math.round((pos.y+OFFY)/21);}
   }else{camX+=e.clientX-ant.x;camY+=e.clientY-ant.y;aplicarCamera();}
 });
-addEventListener('pointerup',e=>{delete toques[e.pointerId];palco._p=null;if(arrD){arrD=null;salvar();mostrar('✥ Movido e salvo!');}if(itemArrastando){itemArrastando=null;salvar();mostrar('✥ Item movido e salvo!');}});
+addEventListener('pointerup',e=>{delete toques[e.pointerId];palco._p=null;if(arrD){
+    const A=arrD;arrD=null;const motivo=zonaProibida(A.k,A.pos);
+    if(motivo){
+      const dx=A.ini.x-A.pos.x,dy=A.ini.y-A.pos.y;
+      A.el.style.left=(parseFloat(A.el.style.left)+dx)+'px';A.el.style.top=(parseFloat(A.el.style.top)+dy)+'px';
+      A.el.style.zIndex=(parseInt(A.el.style.zIndex)||100)+Math.round(dy/21);
+      if(A.ini.x===0&&A.ini.y===0)delete estado.dpos[A.k];else estado.dpos[A.k]={x:A.ini.x,y:A.ini.y};
+      A.el.classList.add('proibido');setTimeout(()=>A.el.classList.remove('proibido'),900);
+      alertaProibido(motivo);
+    }else{salvar();mostrar('✥ Movido e salvo!');}
+  }if(itemArrastando){itemArrastando=null;salvar();mostrar('✥ Item movido e salvo!');}});
 palco.addEventListener('wheel',e=>{e.preventDefault();zoomEm(zoom*(e.deltaY<0?1.12:0.88),e.clientX,e.clientY);},{passive:false});
 palco.addEventListener('dblclick',e=>{zoomEm(1,e.clientX,e.clientY);});
 addEventListener('resize',aplicarCamera);
@@ -912,8 +942,8 @@ function abrirGaleria(i){
 function abrirOrganizar(){
   if(VISITA){mostrar('👀 Volte para a sua fazenda para organizar os itens.');return;}
   modalAtual='organizar';
-  abrirModal('✥ Organizar a fazenda','<p><b>Este botão não apaga o seu progresso.</b> Moedas, nível, lotes, plantações e animais ficam como estão. Aqui você só muda a <b>posição</b> dos animais e das construções.</p>'+
-    '<button class="grande" id="bMover">'+(estado.modoMover?'✅ Desligar modo mover':'✥ Ligar modo mover (casas, prédios, árvores, animais)')+'</button>'+
+  abrirModal('✥ Organizar a fazenda','<p><b>Este botão não apaga o seu progresso.</b> Moedas, nível, lotes, plantações e animais ficam como estão. Os animais, as construções e as compras da loja já ficam <b>em lugares fixos</b>. Aqui você só muda a posição das <b>árvores e decorações</b> do cenário.</p>'+
+    '<button class="grande" id="bMover">'+(estado.modoMover?'✅ Desligar modo mover':'✥ Ligar modo mover (árvores e decorações)')+'</button>'+
     '<button class="grande" id="bRest" style="background:#c9a36a">↺ Voltar itens aos lugares originais</button>'+
     '<button class="grande" id="bGal" style="background:#5aa8e8">🖼️ Ver fazendas no nível máximo</button>');
   $('bMover').onclick=()=>{estado.modoMover=!estado.modoMover;document.body.classList.toggle('mover',estado.modoMover);salvar();fecharModal();mostrar(estado.modoMover?'✥ Modo mover LIGADO: arraste os itens':'✥ Modo mover desligado');};
@@ -995,11 +1025,21 @@ const CAT=[
 const SLOTS={
   slab:[[3,43],[6.8,43],[10.6,43],[14.4,43],[18.2,43],[24.3,43],[28,43],[31.7,43],[35.4,43]],
   bld:(()=>{const r=[];[47.6,51].forEach(l=>[16.5,24.5,12.5,28.5,8.5,32.5].forEach(c=>r.push([c,l])));return r;})(),
+  jardim:[[10.5,52.6],[14.5,52.6],[26.5,52.6],[30.5,52.6],[34.5,52.6],[5,52.6],[37.8,52.6]],
   pet:[[3.6,11.2],[0.8,11.4],[5.8,16.2],[3.2,17.6],[1.0,20.8],[6,20.6],[0.8,14],[6,8.4],[2.2,7.8],[3.4,13.9],[5.9,19.2],[0.6,18.4],[4.6,8.9],[2.4,19.8]]
+};
+/* cada item da loja tem um lugar fixo, bem espalhado (sem mover) */
+const FIXO_SLOT={
+  galinheiro:['slab',0],lago:['slab',1],chiqueiro:['slab',2],cabras:['slab',3],curral:['slab',5],pomar:['slab',7],patolagoa:['slab',8],
+  escola:['bld',0],ferramentas:['bld',1],celeiro:['bld',2],banco:['bld',3],padaria:['bld',4],sementes:['bld',5],
+  laticinios:['bld',6],super:['bld',7],restaurante:['bld',8],posto:['bld',9],centro:['bld',10],
+  arvore:['pet',8],colmeia:['pet',1],coelhos:['pet',3],ovelhas:['pet',0],trator:['pet',5],
+  cachorro:['jardim',0],gato:['jardim',1],pavao:['jardim',2],carrinholeg:['jardim',3],balde:['jardim',4],cofre:['jardim',5],cavalo:['jardim',6]
 };
 function posPadrao(id){
   if(POS_PADRAO[id])return {...POS_PADRAO[id]};
   const x=CAT.find(c=>c.id===id);
+  if(x&&FIXO_SLOT[id]){const s=SLOTS[FIXO_SLOT[id][0]][FIXO_SLOT[id][1]];if(s)return _p(s[0],s[1]);}
   if(x&&estado.slots[id]!=null){const s=SLOTS[x.slot][estado.slots[id]];if(s)return _p(s[0],s[1]);}
   return _p(3+Math.random()*2,14+Math.random()*3);
 }
@@ -1009,13 +1049,12 @@ function icoProd(id){return id==='joia'?'💎':(PROD[id]?PROD[id].i:'');}
 function desenharItens(){
   mundo.querySelectorAll('.item:not(.ponto)').forEach(e=>e.remove());
   todosItens().forEach(item=>{
-    if(!estado.itensFixos[item.id])estado.itensFixos[item.id]=posPadrao(item.id);
+    estado.itensFixos[item.id]=posPadrao(item.id);
     const pos=estado.itensFixos[item.id];
     const div=document.createElement('div');div.className='item comimg';
     div.style.left=pos.x+'px';div.style.top=pos.y+'px';div.dataset.id=item.id;div.style.zIndex=100+Math.round((pos.y+OFFY)/21);
     div.innerHTML='<span class="rotulo"></span><img src="'+item.img+'" style="'+(item.w?'width:'+item.w+'px':'height:'+item.h+'px')+'" draggable="false">';
-    div.addEventListener('pointerdown',e=>{if(estado.modoMover){itemArrastando=item.id;e.preventDefault();}});
-    div.addEventListener('click',()=>{if(!estado.modoMover)acaoItem(item);});
+    div.addEventListener('click',()=>{acaoItem(item);});
     mundo.appendChild(div);
   });
   atualizarRotulos();
@@ -1443,6 +1482,9 @@ function empreitadaColher(L,replantar){
 }
 /* ---- funcionários do mercado e do celeiro (contrato pelo relógio real, como o capataz) ---- */
 const BAL_SEG=28800,ARM_SEG=28800,ARM_JOIAS=25,RESERVA_BAL=10;
+const TRA_SEG=28800;
+function salTra(){return 4000+300*estado.nivel;}
+function traAtivo(){return !!(estado.tratador&&estado.tratador.fimTs>Date.now());}
 function salBal(){return 2500+250*estado.nivel;}
 function balAtivo(){return !!(estado.balcao&&estado.balcao.fimTs>Date.now());}
 function contratar(tipo){
@@ -1452,6 +1494,11 @@ function contratar(tipo){
     estado.moedas-=c;ex('mao',c);const k=estado.balcao;
     if(k&&k.fimTs>agora)k.fimTs+=BAL_SEG*1000;else estado.balcao={fimTs:agora+BAL_SEG*1000,ult:agora,vend:0};
     mostrar('🧑‍💼 Balconista contratado por mais '+fmtLongo(BAL_SEG)+'.');
+  }else if(tipo==='trat'){
+    const c=salTra();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o salário do tratador é '+c.toLocaleString('pt-BR')+'.');return;}
+    estado.moedas-=c;ex('mao',c);const k=estado.tratador;
+    if(k&&k.fimTs>agora)k.fimTs+=TRA_SEG*1000;else estado.tratador={fimTs:agora+TRA_SEG*1000,ult:agora,col:0};
+    mostrar('🧑‍🔧 Tratador contratado por mais '+fmtLongo(TRA_SEG)+'.');
   }else{
     if(estado.joias<ARM_JOIAS){mostrar('💎 Joias insuficientes: o armazenista custa '+ARM_JOIAS+' 💎.');return;}
     estado.joias-=ARM_JOIAS;const k=estado.armaz;
@@ -1472,12 +1519,42 @@ function balconistaVende(){
   if(tot){k.vend=(k.vend||0)+tot;addXP(Math.max(1,Math.round(tot/30)));}
   return tot;
 }
+/* tratador: recolhe animais/plantações da loja e fábricas prontas, também enquanto o jogo está fechado */
+function tratadorTrabalha(ate){
+  const k=estado.tratador;if(!k)return 0;let n=0;
+  todosItens().forEach(it=>{
+    if(it.prod){
+      const p=it.prod,ms=p.tempo*1000,t=estado.prontoEm[it.id]||0;
+      if(t>ate)return;
+      const ciclos=t<=0?1:Math.min(30,Math.floor((ate-t)/ms)+1);let ok=0;
+      for(let i=0;i<ciclos;i++){
+        if(p.item==='joia'){estado.joias+=p.qtd;ok++;}
+        else if(guardar(p.item,p.qtd))ok++;else break;
+      }
+      if(ok){estado.prontoEm[it.id]=(t<=0?ate:t)+ok*ms;if(estado.prontoEm[it.id]<ate)estado.prontoEm[it.id]=ate;estado.stats.animal=(estado.stats.animal||0)+ok;addXP(ok*2);n+=ok;}
+    }else if(it.fabrica){
+      const f=estado.fab[it.fabrica];
+      if(f&&f.fim<=ate){
+        const rec=FABRICAS[it.fabrica].rec.find(x=>x.id===f.rec);let ok=true;
+        Object.entries(rec.out).forEach(([kk,q])=>{if(!guardar(kk,q))ok=false;});
+        if(ok){delete estado.fab[it.fabrica];estado.stats.fabrica=(estado.stats.fabrica||0)+1;addXP(8);n++;}
+      }
+    }
+  });
+  if(n){k.col=(k.col||0)+n;}
+  return n;
+}
 function trabalhoEquipe(){
   if(VISITA||VITRINE)return;
   const agora=Date.now(),b=estado.balcao;
   if(b){
     if(!b._t||agora-b._t>=10000){b._t=agora;if(agora<b.fimTs&&balconistaVende()){salvar();atualizarTopo();}}
     if(agora>=b.fimTs){estado.balcao=null;salvar();mostrar('🧑‍💼 O contrato do balconista terminou. Ele vendeu '+(b.vend||0).toLocaleString('pt-BR')+' 🪙.');}
+  }
+  const tr=estado.tratador;
+  if(tr){
+    if(!tr._t||agora-tr._t>=5000){tr._t=agora;const ate=Math.min(agora,tr.fimTs);if(tratadorTrabalha(ate)){salvar();atualizarTopo();atualizarRotulos();}}
+    if(agora>=tr.fimTs){estado.tratador=null;salvar();mostrar('🧑‍🔧 O contrato do tratador terminou. Ele recolheu '+(tr.col||0)+' produções.');}
   }
   const a=estado.armaz;
   if(a&&agora>=a.fimTs){estado.armaz=null;salvar();atualizarTopo();mostrar('📦 O contrato do armazenista terminou: o celeiro voltou ao tamanho normal.');}
@@ -1590,6 +1667,10 @@ function abrirEquipe(){
     '<p style="font-size:13px">Vende o que está no celeiro <b>sozinho</b>, com <b>+5% de bônus</b> no preço. Guarda '+RESERVA_BAL+' de cada produto para suas fábricas e pedidos, e vende tudo se o celeiro passar de 80%. Funciona também com o jogo fechado: quando você voltar, o que estava parado já foi vendido. Salário adiantado por '+fmtLongo(BAL_SEG)+'.</p>'+
     (balAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.balcao.fimTs-Date.now())/1000))+'</b> • já vendeu <b>'+(estado.balcao.vend||0).toLocaleString('pt-BR')+' 🪙</b></p>':'')+
     '<button class="grande" id="bBal" style="margin-top:6px">🧑‍💼 '+(balAtivo()?'Renovar':'Contratar')+' balconista ('+salBal().toLocaleString('pt-BR')+' 🪙)</button>'+
+    '<h3>🧑‍🔧 Tratador <small>(animais e fábricas)</small></h3>'+
+    '<p style="font-size:13px">Recolhe sozinho os produtos dos <b>animais, árvores e colmeias</b> e as receitas prontas das <b>fábricas</b> e guarda no celeiro, mesmo com o jogo fechado (até 30 rodadas por item). Ele <b>não</b> inicia receitas novas nas fábricas: isso continua sendo com você. Salário adiantado por '+fmtLongo(TRA_SEG)+'.</p>'+
+    (traAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.tratador.fimTs-Date.now())/1000))+'</b> • já recolheu <b>'+(estado.tratador.col||0)+'</b> produções</p>':'')+
+    '<button class="grande" id="bTra" style="margin-top:6px">🧑‍🔧 '+(traAtivo()?'Renovar':'Contratar')+' tratador ('+salTra().toLocaleString('pt-BR')+' 🪙)</button>'+
     '<h3>📦 Armazenista <small>(cuida do celeiro)</small></h3>'+
     '<p style="font-size:13px">Organiza o estoque e abre espaço: <b>celeiro +150</b> enquanto estiver contratado. Quem tem muita colheita (capataz) enche o celeiro menos vezes. Pago em <b>joias</b>, por '+fmtLongo(ARM_SEG)+'.</p>'+
     (armazAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.armaz.fimTs-Date.now())/1000))+'</b> • celeiro agora '+totalEstoque()+'/'+capEstoque()+'</p>':'')+
@@ -1606,7 +1687,7 @@ function abrirEquipe(){
   abrirModal('👷 Equipe da fazenda',h);
   const B=$('mbody');
   const bc=$('bCap');if(bc)bc.onclick=contratarCapataz;
-  $('bBal').onclick=()=>contratar('bal');$('bArm').onclick=()=>contratar('arm');
+  $('bBal').onclick=()=>contratar('bal');$('bTra').onclick=()=>contratar('trat');$('bArm').onclick=()=>contratar('arm');
   B.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>empreitadaColher(LOTES.find(L=>L.id===b.dataset.col),b.dataset.rep==='1'));
 }
 
@@ -1888,7 +1969,6 @@ function criarPonto(id,src,w,c,l,fn,cls){
   const q=isoXY(c,l),d=document.createElement('div');d.className='item comimg ponto '+(cls||'');d.dataset.id=id;
   d.style.left=q.x+'px';d.style.top=q.y+'px';d.style.zIndex=100+Math.round((q.y+OFFY)/21);
   d.innerHTML='<span class="rotulo"></span><img src="'+src+'" style="width:'+w+'px" draggable="false">';
-  d.dataset.k='p:'+id;aplicarDpos(d,'p:'+id);
   d.addEventListener('click',()=>{if(VISITA){mostrar('👀 Você está só visitando. Toque nas plantações prontas para ajudar na colheita!');return;}if(!estado.modoMover)fn();});mundo.appendChild(d);return d;
 }
 function placaSede(c,l,html,h,fs,ty){
