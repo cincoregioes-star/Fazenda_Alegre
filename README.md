@@ -52,6 +52,7 @@ Estes prints mostram a fazenda no **nível máximo**: todas as terras compradas 
 | **Seguro** | Banco, aba Seguro |
 | **Oferta, procura e diversificar** | Preços do mercado mudam a cada dia do jogo (📈📉); distritos pedem um produto por dia |
 | **Lucro, custo e valor agregado** | Fábricas, barracas e lojas do centro |
+| **Mão de obra: salário e empreitada** | 👷 Equipe: capataz (salário adiantado) e ajudante por empreitada (fica com parte da colheita). Botão 🧺 *Lote todo* planta, rega ou colhe o lote inteiro |
 | **Quiz** | 🏫 Escola Financeira: 65 perguntas (inflação, impostos, cooperativa, cartão, golpes, consumo consciente…) |
 | Hábitos | Missões do dia: guardar na poupança e consultar o extrato |
 

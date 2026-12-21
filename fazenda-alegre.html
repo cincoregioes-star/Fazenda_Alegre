@@ -200,7 +200,8 @@ body.visita #gearEsq{display:none!important}
     <li><b>Lotes:</b> compre terras nas placas de VENDE-SE. Os maiores abrem em níveis mais altos.</li>
     <li><b>Sede de Beberibe 🏙️:</b> alugue uma banca na feira, venda mais caro e use o <b>lucro do caixa</b> para evoluir para Loja e Empresa. Compre insumos na Agropecuária. Os <b>distritos</b> compram o produto que estiver em procura no dia.</li>
     <li><b>Pedidos e Metas:</b> entregue encomendas dos vizinhos, cumpra missões e ganhe medalhas.</li>
-    <li><b>Educação financeira 💰:</b> use o 📊 <b>Extrato</b> para ver entradas e saídas, a 🎯 <b>meta de poupança</b>, o 💳 <b>empréstimo</b> (com juros), o 🛡️ <b>seguro</b> contra imprevistos ⚡ e fique de olho nos preços 📈📉 do mercado.</li>
+    <li><b>Lote todo 🧺 e Equipe 👷:</b> ligue o botão <b>Lote todo</b> na barra de baixo para plantar, regar ou colher o lote inteiro com um toque. Na <b>Equipe</b> (⚙️ esquerdo) contrate um <b>ajudante por empreitada</b> (ele fica com uma parte da colheita) ou um <b>capataz</b> com salário.</li>
+  <li><b>Educação financeira 💰:</b> use o 📊 <b>Extrato</b> para ver entradas e saídas, a 🎯 <b>meta de poupança</b>, o 💳 <b>empréstimo</b> (com juros), o 🛡️ <b>seguro</b> contra imprevistos ⚡ e fique de olho nos preços 📈📉 do mercado.</li>
   </ul>
   <button id="btnGaleria">🖼️ Ver fazendas no nível máximo</button><br>
   <button id="btnTeste">🧪 Ligar modo teste (1.000.000 moedas e joias)</button><br>
@@ -268,7 +269,7 @@ function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
 const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
-  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
+  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
 const VITRINE=/[?&]vitrine=1/.test(location.search);
 let VISITA=false,eu=null,cantOK=false;
@@ -285,7 +286,8 @@ const mundo=document.getElementById('mundo'), palco=document.getElementById('pal
 const $=id=>document.getElementById(id);
 
 function salvar(){if(VITRINE||VISITA)return;try{if(cantOK)estado.cant=empacotarCant();}catch(e){}try{localStorage.setItem('fazendaAlegrePC',JSON.stringify(estado));}catch(e){}}
-function mostrar(t){if(/insuficientes|Faltam moedas|já está usado|Regue um canteiro|Use a mão|Nada pronto|Celeiro cheio|🔒/.test(t))somErro();const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',1900);}
+var calar=false,_emLote=false;
+function mostrar(t){if(calar)return;if(/insuficientes|Faltam moedas|já está usado|Regue um canteiro|Use a mão|Nada pronto|Celeiro cheio|🔒/.test(t))somErro();const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',1900);}
 function atualizarTopo(){
   if($('nomeTxt'))$('nomeTxt').textContent=estado.nome||'Jogador';
   mostrarMoedas();
@@ -697,6 +699,7 @@ function clicarCanteiro(idx){
   if(VISITA)return ajudarColher(c);
   if(estado.modoMover)return;
   if(!loteLivre(c.lote)){tentarComprar(c.lote);return;}
+  if(estado.loteTodo&&!_emLote&&estado.ferramenta!=='adubo')return acaoLote(c);
   if(estado.ferramenta==='regar'){
     if(c.estado==='crescendo'&&c.regas<2&&estado.agua>0){
       estado.agua--;c.regas++;
@@ -726,6 +729,35 @@ function clicarCanteiro(idx){
   }
   salvar();atualizarTopo();
 }
+/* ---- modo "lote todo": um toque planta, rega ou colhe o lote inteiro ---- */
+function acaoLote(c){
+  const f=estado.ferramenta,lista=canteiros.filter(x=>x.lote===c.lote);
+  const quer=f==='regar'?x=>x.estado==='crescendo'&&x.regas<2:f==='mao'?x=>x.estado==='pronto':x=>x.estado==='vazio';
+  const fez=f==='regar'?(x,r)=>x.regas>r.regas:f==='mao'?(x,r)=>x.estado==='vazio':(x,r)=>x.estado==='crescendo';
+  if(CULTURAS[f]&&CULTURAS[f].aqua&&!c.lote.aqua){mostrar('♻️ Hortaliças e tomate só crescem na aquaponia, perto dos tanques de peixe.');return;}
+  const m0=estado.moedas;let n=0;
+  _emLote=true;calar=true;
+  try{for(const x of lista){
+    if(!quer(x))continue;
+    const r={regas:x.regas};
+    clicarCanteiro(canteiros.indexOf(x));
+    if(!fez(x,r))break;
+    n++;
+  }}finally{_emLote=false;calar=false;}
+  if(f==='regar')mostrar(n?'💧 '+n+' canteiros regados no lote!':(estado.agua<=0?'💧 Sem água! Compre água ou colha para ganhar.':'💧 Nada para regar neste lote.'));
+  else if(f==='mao')mostrar(n?'📦 '+n+' colhidos no lote! Venda no mercado 🏪.':(lista.some(x=>x.estado==='pronto')?'📦 Celeiro cheio! Venda no mercado 🏪.':'✋ Nada pronto neste lote.'));
+  else{const g=Math.round(m0-estado.moedas);
+    mostrar(n?'🌱 '+n+' plantados no lote por '+g.toLocaleString('pt-BR')+' 🪙!':(lista.some(x=>x.estado==='vazio')?'🪙 Moedas insuficientes para plantar.':'Este lote já está todo plantado.'));}
+  somClique();salvar();atualizarTopo();
+}
+function plantarCanteiro(c,cid){
+  const cult=CULTURAS[cid];
+  c.estado='crescendo';c.cultura=cid;c.regas=0;c.adubado=false;c.ini=Date.now();
+  c.fim=Date.now()+cult.tempo*1000*(estado.comprados.trator?0.85:1);
+  if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}
+  estado.stats.plantar++;desenharCanteiro(c);
+}
+function custoSemente(cid){return Math.round(CULTURAS[cid].custo*(estado.comprados.sementes?0.9:1));}
 function montarToolbar(){
   const tb=$('toolbar');tb.innerHTML='';
   const mk=(id,ico,nome,extra='')=>{
@@ -742,6 +774,10 @@ function montarToolbar(){
   col.innerHTML=`<span class="ico">✨</span>Colher<br><small>tudo</small>`;
   col.onclick=()=>{somClique();let n=0,cheio=false;for(const c of canteiros){if(c.estado==='pronto'){if(!colherCanteiro(c)){cheio=true;break;}n++;}}if(n){somColheita();mostrar('📦 '+n+' colhidos! Venda no mercado 🏪 para ganhar moedas.');}else if(!cheio)mostrar('Nada pronto para colher.');salvar();atualizarTopo();};
   tb.appendChild(col);
+  const lt=document.createElement('button');lt.className='tool'+(estado.loteTodo?' sel':'');
+  lt.innerHTML='<span class="ico">🧺</span>Lote<br><small>todo: '+(estado.loteTodo?'sim':'não')+'</small>';
+  lt.onclick=()=>{somClique();estado.loteTodo=!estado.loteTodo;montarToolbar();salvar();mostrar(estado.loteTodo?'🧺 Lote todo LIGADO: um toque planta, rega ou colhe o lote inteiro.':'🧺 Lote todo desligado: um canteiro por vez.');};
+  tb.appendChild(lt);
 }
 /* arrastar + zoom com limite mínimo de 60% */
 let toques={};
@@ -1087,7 +1123,7 @@ function saldoBanco(){const b=estado.banco;if(!b.saldo)return 0;const min=Math.m
 function fixarBanco(){const s=saldoBanco();estado.banco.saldo=s;estado.banco.desde=Date.now();return s;}
 /* ================= EDUCAÇÃO FINANCEIRA: extrato, banco, empréstimo, seguro, meta, imprevistos, preços ================= */
 const EX_ENT={venda:'🛒 Vendas e pedidos',premio:'🎁 Prêmios e missões',caixa:'🏷️ Caixa das barracas'};
-const EX_SAI={plantio:'🌱 Sementes (plantio)',terra:'🗺️ Terras (lotes)',compra:'🛍️ Loja: animais, prédios, decoração',agua:'💧 Água',insumo:'🥫 Insumos',negocio:'🏪 Barracas: compra e aluguel',parcela:'💳 Parcelas, multas e juros',seguro:'🛡️ Seguro',imprev:'⚡ Imprevistos'};
+const EX_SAI={mao:'👷 Capataz (salário)',plantio:'🌱 Sementes (plantio)',terra:'🗺️ Terras (lotes)',compra:'🛍️ Loja: animais, prédios, decoração',agua:'💧 Água',insumo:'🥫 Insumos',negocio:'🏪 Barracas: compra e aluguel',parcela:'💳 Parcelas, multas e juros',seguro:'🛡️ Seguro',imprev:'⚡ Imprevistos'};
 function extrDe(E){
   if(!E.extr)E.extr={dia:'',hoje:{},total:{}};
   const h=hojeKey();if(E.extr.dia!==h){E.extr.dia=h;E.extr.hoje={};}
@@ -1298,6 +1334,78 @@ function abrirBanco(aba){
   const bs=$('bSeg');if(bs)bs.onclick=comprarSeg;
 }
 
+
+/* ================= EQUIPE: ajudante por empreitada e capataz com salário ================= */
+const EMP_PCT=.15,EMP_PCT_REP=.20,CAP_SEG=600;
+function salCap(){return 150+30*estado.nivel;}
+function empreitadaColher(L,replantar){
+  const lista=canteiros.filter(c=>c.lote===L&&c.estado==='pronto');
+  if(!lista.length){mostrar('✋ Nada pronto neste lote.');return;}
+  calar=true;let n=0,corte=0,valorCorte=0,pl=0,gasto=0;
+  try{
+    const feitos=[];
+    for(const c of lista){const cid=c.cultura;if(!colherCanteiro(c))break;feitos.push([c,cid]);}
+    n=feitos.length;
+    corte=Math.round(n*(replantar?EMP_PCT_REP:EMP_PCT));
+    for(let i=0;i<corte;i++){const cid=feitos[feitos.length-1-i][1];estado.estoque[cid]=Math.max(0,(estado.estoque[cid]||0)-1);valorCorte+=precoVenda(cid);}
+    if(replantar)for(const [c,cid] of feitos){const custo=custoSemente(cid);if(estado.moedas<custo)break;estado.moedas-=custo;ex('plantio',custo);plantarCanteiro(c,cid);pl++;gasto+=custo;}
+  }finally{calar=false;}
+  somColheita();salvar();atualizarTopo();
+  mostrar('👨‍🌾 Empreitada: '+n+' colhidos'+(corte?', o ajudante ficou com '+corte+' (≈'+valorCorte+' 🪙)':'')+(replantar?' e '+pl+' replantados ('+gasto+' 🪙)':'')+'.');
+  abrirEquipe();
+}
+function contratarCapataz(){
+  const c=salCap();
+  if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o salário é '+c+'.');return;}
+  estado.moedas-=c;ex('mao',c);
+  estado.capataz={restam:((estado.capataz&&estado.capataz.restam)||0)+CAP_SEG,col:(estado.capataz&&estado.capataz.col)||0};
+  somMoeda();salvar();atualizarTopo();mostrar('👷 Capataz contratado por mais '+(CAP_SEG/60)+' minutos.');abrirEquipe();
+}
+function trabalhoCapataz(){
+  const k=estado.capataz;if(!k||VISITA||VITRINE)return;
+  k.restam--;
+  if(k.restam<=0){estado.capataz=null;salvar();mostrar('👷 O contrato do capataz terminou. Ele colheu '+(k.col||0)+' canteiros.');return;}
+  if(k.restam%3!==0)return;
+  let feitos=0;calar=true;
+  try{for(const c of canteiros){
+    if(feitos>=2)break;
+    if(!loteLivre(c.lote))continue;
+    if(c.estado==='pronto'){
+      const cid=c.cultura;
+      if(!colherCanteiro(c))break;
+      k.col=(k.col||0)+1;feitos++;
+      const custo=custoSemente(cid);
+      if(estado.moedas>=custo){estado.moedas-=custo;ex('plantio',custo);plantarCanteiro(c,cid);}
+    }else if(c.estado==='crescendo'&&c.regas<2){
+      c.regas++;const rest=Math.max(0,c.fim-Date.now());c.fim=Date.now()+rest*(c.regas===1?0.65:0.55);
+      estado.stats.regar++;desenharCanteiro(c);feitos++;
+    }
+  }}finally{calar=false;}
+  if(feitos){salvar();atualizarTopo();}
+}
+function abrirEquipe(){
+  if(VISITA){mostrar('👀 Volte para a sua fazenda para chamar a equipe.');return;}
+  modalAtual='equipe';
+  const k=estado.capataz,sal=salCap();
+  let h='<h3 style="margin-top:0">👷 Capataz <small>(salário por tempo)</small></h3>'+
+    '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: rega, colhe e replanta sozinho enquanto o jogo está aberto. Você paga o <b>salário adiantado</b> por '+(CAP_SEG/60)+' minutos.</p>'+
+    (k?'<p>✅ Trabalhando: restam <b>'+fmt(k.restam)+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros</p>':'')+
+    '<button class="grande" id="bCap" style="margin-top:6px">👷 '+(k?'Renovar':'Contratar')+' capataz ('+sal.toLocaleString('pt-BR')+' 🪙)</button>'+
+    '<h3>🧑‍🌾 Ajudante <small>(empreitada)</small></h3>'+
+    '<p style="font-size:13px">Paga só pelo serviço combinado. O valor é <b>descontado da colheita</b>: o ajudante fica com '+Math.round(EMP_PCT*100)+'% do que colher (ou '+Math.round(EMP_PCT_REP*100)+'% se também <b>replantar</b> o lote, e as sementes saem do seu bolso).</p>';
+  const lotes=LOTES.filter(L=>loteLivre(L));
+  lotes.forEach(L=>{
+    const cs=canteiros.filter(c=>c.lote===L),pr=cs.filter(c=>c.estado==='pronto').length,cr=cs.filter(c=>c.estado==='crescendo').length,vz=cs.length-pr-cr;
+    h+='<div style="margin:6px 0;padding:6px 10px;background:#fff1c7;border-radius:12px"><b>Lote '+L.id+'</b> <small>('+cs.length+' canteiros)</small><br><small>✨ '+pr+' prontos • 🌱 '+cr+' crescendo • 🟫 '+vz+' vazios</small><br>'+
+      '<button data-col="'+L.id+'" data-rep="0" '+(pr?'':'disabled')+'>Colher ('+Math.round(EMP_PCT*100)+'%)</button><button data-col="'+L.id+'" data-rep="1" '+(pr?'':'disabled')+'>Colher e replantar ('+Math.round(EMP_PCT_REP*100)+'%)</button></div>';
+  });
+  h+='<p style="font-size:12px;margin-top:8px;color:#7a4a10">💡 Mão de obra é um <b>custo</b>: só vale a pena quando o que a ajuda rende é maior do que ela custa. Fazer você mesmo sai de graça, mas leva tempo.</p>';
+  abrirModal('👷 Equipe da fazenda',h);
+  const B=$('mbody');
+  const bc=$('bCap');if(bc)bc.onclick=contratarCapataz;
+  B.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>empreitadaColher(LOTES.find(L=>L.id===b.dataset.col),b.dataset.rep==='1'));
+}
+
 /* ---- escola financeira ---- */
 const PERGUNTAS=[
  {q:'Você tinha 100 moedas e gastou 30. Quanto sobrou?',o:['70','60','130'],e:'100 − 30 = 70.'},
@@ -1364,6 +1472,9 @@ const PERGUNTAS=[
  {q:'Sobrou dinheiro no fim do mês. O ideal é…',o:['Guardar uma parte antes de gastar com desejos','Gastar tudo','Emprestar sem anotar'],e:'Guardar primeiro garante que a poupança aconteça.'},
  {q:'“Pagar a si mesmo primeiro” significa…',o:['Separar a poupança assim que o dinheiro entra','Gastar com você antes das contas','Deixar as contas sem pagar'],e:'Se esperar sobrar, quase nunca sobra.'},
  {q:'Ao emprestar dinheiro a um amigo, o melhor é…',o:['Anotar o valor e combinar o prazo','Esquecer o assunto','Cobrar juros escondidos'],e:'Combinar tudo evita mágoas.'},
+ {q:'O que é contratar alguém por empreitada?',o:['Pagar por um serviço combinado, e não pelo tempo trabalhado','Pagar todo mês, mesmo sem serviço','Trabalhar sem receber'],e:'Na empreitada o preço do serviço é combinado antes e pago quando fica pronto.'},
+ {q:'O salário de um funcionário é…',o:['Um custo do negócio, que precisa caber no lucro','Um prêmio que não entra na conta','Um imposto'],e:'Mão de obra é custo: o lucro só existe depois de pagá-la.'},
+ {q:'Quando vale a pena contratar ajuda?',o:['Quando o que ela rende é maior do que ela custa','Sempre, não importa o preço','Nunca'],e:'Compare o ganho com o custo antes de contratar.'},
  {q:'Qual destes lugares protege melhor o seu dinheiro?',o:['Um banco ou instituição autorizada','Debaixo do colchão','Com um desconhecido'],e:'Em instituições autorizadas o dinheiro fica mais seguro e ainda pode render.'}
 ];
 let quiz=null;
@@ -1467,10 +1578,10 @@ function montarMenu(){
     mk('img-cesta.webp','','Loja','loja')+
     mk('','📋','Pedidos','pedidos',estado.nivel<2&&!estado.teste?2:0)+
     mk('img-trofeu1.webp','','Metas','conq',0,missoesProntas()||'')+
-    mk('','🌾','Fazenda','faz')+mk('','🏙️','Sede','sede')+mk('','🏘️','Distritos','dist')+mk('','🏖️','Praia','praia');
+    mk('','🌾','Fazenda','faz')+mk('','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('','🏙️','Sede','sede')+mk('','🏘️','Distritos','dist')+mk('','🏖️','Praia','praia');
   M.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
     const f=b.dataset.f;
-    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='praia')irPara(68,30,.7);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
+    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='praia')irPara(68,30,.7);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
   });
 }
 
@@ -1485,7 +1596,7 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
-  try{checarEmp();checarMeta();checarEvento();atualizarGear();}catch(e){}
+  try{checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
