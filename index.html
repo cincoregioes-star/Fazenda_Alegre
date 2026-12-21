@@ -1055,7 +1055,8 @@ function ganhar(moedas,xp,txt){
   salvar();atualizarTopo();
 }
 function totalEstoque(){return Object.values(estado.estoque).reduce((a,b)=>a+b,0);}
-function capEstoque(){return 120+(estado.comprados.celeiro?200:0);}
+function armazAtivo(){return !!(estado.armaz&&estado.armaz.fimTs>Date.now());}
+function capEstoque(){return 120+(estado.comprados.celeiro?200:0)+(armazAtivo()?150:0);}
 function guardar(id,q){
   const n=Math.min(q,capEstoque()-totalEstoque());if(n<=0)return 0;
   estado.estoque[id]=(estado.estoque[id]||0)+n;return n;
@@ -1440,6 +1441,47 @@ function empreitadaColher(L,replantar){
   mostrar('👨‍🌾 Empreitada: '+n+' colhidos'+(corte?', o ajudante ficou com '+corte+' (≈'+valorCorte+' 🪙)':'')+(replantar?' e '+pl+' replantados ('+gasto+' 🪙)':'')+'.');
   abrirEquipe();
 }
+/* ---- funcionários do mercado e do celeiro (contrato pelo relógio real, como o capataz) ---- */
+const BAL_SEG=28800,ARM_SEG=28800,ARM_JOIAS=25,RESERVA_BAL=10;
+function salBal(){return 2500+250*estado.nivel;}
+function balAtivo(){return !!(estado.balcao&&estado.balcao.fimTs>Date.now());}
+function contratar(tipo){
+  const agora=Date.now();
+  if(tipo==='bal'){
+    const c=salBal();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o salário do balconista é '+c.toLocaleString('pt-BR')+'.');return;}
+    estado.moedas-=c;ex('mao',c);const k=estado.balcao;
+    if(k&&k.fimTs>agora)k.fimTs+=BAL_SEG*1000;else estado.balcao={fimTs:agora+BAL_SEG*1000,ult:agora,vend:0};
+    mostrar('🧑‍💼 Balconista contratado por mais '+fmtLongo(BAL_SEG)+'.');
+  }else{
+    if(estado.joias<ARM_JOIAS){mostrar('💎 Joias insuficientes: o armazenista custa '+ARM_JOIAS+' 💎.');return;}
+    estado.joias-=ARM_JOIAS;const k=estado.armaz;
+    if(k&&k.fimTs>agora)k.fimTs+=ARM_SEG*1000;else estado.armaz={fimTs:agora+ARM_SEG*1000};
+    mostrar('📦 Armazenista contratado por mais '+fmtLongo(ARM_SEG)+': celeiro +150.');
+  }
+  somMoeda();salvar();atualizarTopo();abrirEquipe();
+}
+function balconistaVende(){
+  const k=estado.balcao;if(!k)return 0;
+  const cheio=totalEstoque()>=capEstoque()*0.8;let tot=0;
+  Object.keys(estado.estoque).forEach(id=>{
+    if(!PROD[id])return;
+    const q=(estado.estoque[id]||0)-(cheio?0:RESERVA_BAL);if(q<=0)return;
+    const v=Math.round(q*precoVenda(id)*1.05);
+    estado.estoque[id]-=q;estado.moedas+=v;ex('venda',v);estado.stats.vendido+=v;tot+=v;
+  });
+  if(tot){k.vend=(k.vend||0)+tot;addXP(Math.max(1,Math.round(tot/30)));}
+  return tot;
+}
+function trabalhoEquipe(){
+  if(VISITA||VITRINE)return;
+  const agora=Date.now(),b=estado.balcao;
+  if(b){
+    if(!b._t||agora-b._t>=10000){b._t=agora;if(agora<b.fimTs&&balconistaVende()){salvar();atualizarTopo();}}
+    if(agora>=b.fimTs){estado.balcao=null;salvar();mostrar('🧑‍💼 O contrato do balconista terminou. Ele vendeu '+(b.vend||0).toLocaleString('pt-BR')+' 🪙.');}
+  }
+  const a=estado.armaz;
+  if(a&&agora>=a.fimTs){estado.armaz=null;salvar();atualizarTopo();mostrar('📦 O contrato do armazenista terminou: o celeiro voltou ao tamanho normal.');}
+}
 function culCap(){const u=estado.ultCultura;return u&&CULTURAS[u]?u:'trigo';}
 function restamCap(k){return Math.max(0,Math.ceil((k.fimTs-Date.now())/1000));}
 function contratarCapataz(){
@@ -1534,7 +1576,7 @@ function trabalhoCapataz(){
   else if(dt>=3){capatazAcoes(4);k.ult=ate;}
   if(agora>=k.fimTs){const n=k.col||0;estado.capataz=null;salvar();mostrar('👷 O contrato do capataz terminou. Ele colheu '+n+' canteiros'+(k.vend?' e vendeu '+k.vend.toLocaleString('pt-BR')+' 🪙 do excedente.':'.'));}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)salvar();else try{trabalhoCapataz();}catch(e){}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)salvar();else try{trabalhoCapataz();trabalhoEquipe();}catch(e){}});
 window.addEventListener('pagehide',()=>salvar());
 function abrirEquipe(){
   if(VISITA){mostrar('👀 Volte para a sua fazenda para chamar a equipe.');return;}
@@ -1544,6 +1586,14 @@ function abrirEquipe(){
     '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: planta o que está vazio, rega, colhe e replanta sozinho. Ele trabalha mesmo com o jogo fechado: quando você voltar, o serviço do período já está feito. Você paga o <b>salário adiantado</b> por '+fmtLongo(CAP_SEG)+' (o relógio corre sem parar).</p>'+
     (k?'<p>✅ Trabalhando: restam <b>'+fmtLongo(restamCap(k))+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros'+(k.vend?' • vendeu <b>'+k.vend.toLocaleString('pt-BR')+' 🪙</b>':'')+'</p>':'')+'<p style="font-size:13px">📦 Se o celeiro encher, ele <b>vende o excedente na hora</b> (você recebe 90% do preço).<br>🌱 Ele planta os canteiros vazios com a última semente que você escolheu: <b>'+CULTURAS[culCap()].nome+'</b>.</p>'+
     '<button class="grande" id="bCap" style="margin-top:6px">👷 '+(k?'Renovar':'Contratar')+' capataz ('+sal.toLocaleString('pt-BR')+' 🪙)</button>'+
+    '<h3>🧑‍💼 Balconista <small>(atende o mercado)</small></h3>'+
+    '<p style="font-size:13px">Vende o que está no celeiro <b>sozinho</b>, com <b>+5% de bônus</b> no preço. Guarda '+RESERVA_BAL+' de cada produto para suas fábricas e pedidos, e vende tudo se o celeiro passar de 80%. Funciona também com o jogo fechado: quando você voltar, o que estava parado já foi vendido. Salário adiantado por '+fmtLongo(BAL_SEG)+'.</p>'+
+    (balAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.balcao.fimTs-Date.now())/1000))+'</b> • já vendeu <b>'+(estado.balcao.vend||0).toLocaleString('pt-BR')+' 🪙</b></p>':'')+
+    '<button class="grande" id="bBal" style="margin-top:6px">🧑‍💼 '+(balAtivo()?'Renovar':'Contratar')+' balconista ('+salBal().toLocaleString('pt-BR')+' 🪙)</button>'+
+    '<h3>📦 Armazenista <small>(cuida do celeiro)</small></h3>'+
+    '<p style="font-size:13px">Organiza o estoque e abre espaço: <b>celeiro +150</b> enquanto estiver contratado. Quem tem muita colheita (capataz) enche o celeiro menos vezes. Pago em <b>joias</b>, por '+fmtLongo(ARM_SEG)+'.</p>'+
+    (armazAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.armaz.fimTs-Date.now())/1000))+'</b> • celeiro agora '+totalEstoque()+'/'+capEstoque()+'</p>':'')+
+    '<button class="grande" id="bArm" style="margin-top:6px;background:#7a5cc8">📦 '+(armazAtivo()?'Renovar':'Contratar')+' armazenista ('+ARM_JOIAS+' 💎)</button>'+
     '<h3>🧑‍🌾 Ajudante <small>(empreitada)</small></h3>'+
     '<p style="font-size:13px">Paga só pelo serviço combinado. O valor é <b>descontado da colheita</b>: o ajudante fica com '+Math.round(EMP_PCT*100)+'% do que colher (ou '+Math.round(EMP_PCT_REP*100)+'% se também <b>replantar</b> o lote, e as sementes saem do seu bolso).</p>';
   const lotes=LOTES.filter(L=>loteLivre(L));
@@ -1556,6 +1606,7 @@ function abrirEquipe(){
   abrirModal('👷 Equipe da fazenda',h);
   const B=$('mbody');
   const bc=$('bCap');if(bc)bc.onclick=contratarCapataz;
+  $('bBal').onclick=()=>contratar('bal');$('bArm').onclick=()=>contratar('arm');
   B.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>empreitadaColher(LOTES.find(L=>L.id===b.dataset.col),b.dataset.rep==='1'));
 }
 
@@ -1749,7 +1800,7 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
-  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();}catch(e){}
+  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();trabalhoEquipe();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
