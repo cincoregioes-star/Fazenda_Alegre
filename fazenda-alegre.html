@@ -36,6 +36,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 #botoesTopo .btnTopo::after{content:attr(title);font-size:14px;font-weight:900;color:#6b3a00}
 .btnTopo{width:44px;height:44px;border-radius:50%;background:#ffe9a8;border:3px solid #b96a1e;font-size:20px;cursor:pointer;box-shadow:0 3px 0 #8a4d12;border-width:3px;border-style:solid;border-color:#b96a1e}
 #btnExpandir{background:#ffb020;border:3px solid #8a4d12;border-radius:30px;padding:8px 18px;font-weight:900;color:#6b3a00;cursor:pointer;box-shadow:0 3px 0 #8a4d12}
+@media (max-width:600px){
+  #topo{top:6px;left:54px;right:54px;gap:4px}
+  .pill{padding:2px 9px;border-width:2px;font-size:13px;gap:4px;box-shadow:0 2px 0 #8a4d12}
+  #nivelWrap{min-width:104px}
+  #barra{height:8px;margin-left:4px;min-width:34px}
+  #btnExpandir{padding:3px 11px;border-width:2px;font-size:12px;box-shadow:0 2px 0 #8a4d12}
+  #btnExpandir br{display:none}
+  #btnExpandir small{display:none}
+  #btnExpandir{white-space:nowrap}
+  .gear{width:40px!important;height:40px!important;font-size:18px!important}
+  #menuEsq,#botoesTopo{top:54px!important}
+}
 #palco{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:linear-gradient(#8fd0f2,#d9f1fb 70%,#eef9ff)}
 #palco:active{cursor:grabbing}
 #mundo{position:absolute;left:50%;top:50%;transform-origin:center center}
@@ -280,7 +292,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:5000,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -2372,6 +2384,11 @@ setInterval(atualizarDots,2000);
 
 montarMapa();criarCanteiros();desenharDecoracoes();desenharTrem();desenharItens();desenharSede();criarNuvens();criarFauna();montarToolbar();zoom=1;centrarCamera();aplicarCamera();atualizarTopo();montarMenu();if(/[?&]teste=1/.test(location.search))alternarTeste(true);
 if(!VITRINE){aplicarCant(estado.cant);cantOK=true;rolarDia();atualizarDots();
+  /* presente único: +5.000 moedas para quem já jogava (quem começa agora já nasce com 5.000) */
+  if(!estado.bonus5k){
+    if(estado.moedas!==5000||estado.nomeOk||(estado.stats&&estado.stats.plantar>0)){estado.moedas+=5000;ex('premio',5000);setTimeout(()=>{try{atualizarTopo();mostrar('🎁 Presente: +5.000 moedas na sua fazenda!');somMoeda();}catch(e){}},1800);}
+    estado.bonus5k=true;salvar();
+  }
   if(estado.nomeOk){$('inNomeIntro').value=estado.nome;$('boxNomeIntro').style.display='none';}
   const mA=/[?&]amigo=([A-Za-z0-9]{4,8})/.exec(location.search);if(mA){eu_().social.pendente=mA[1].toUpperCase();salvar();try{history.replaceState(null,'',location.pathname);}catch(e){}}
 }else{estado.nomeOk=true;}
