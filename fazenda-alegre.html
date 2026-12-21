@@ -86,6 +86,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile .hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:6;cursor:pointer}
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
+.mover .obj[data-k]{pointer-events:auto;cursor:move;filter:drop-shadow(0 0 3px #ffd23a)}
+.mover .item.ponto{cursor:move}
 .obj{position:absolute;pointer-events:none;-webkit-user-drag:none;transform:translate(-50%,-100%)}
 /* o trem foi desenhado mais "deitado" que o trilho: o skew deixa as rodas na mesma inclinação do trilho */
 .trem{transform:translate(-50%,-100%) skewY(-9.5deg);transform-origin:50% 76%}
@@ -267,7 +269,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -454,7 +456,15 @@ function addObj(src,c,l,w,extra={}){
   im.className='obj'+(extra.cls?' '+extra.cls:'');im.src=src;im.draggable=false;im.style.width=w+'px';
   im.style.left=q.x+'px';im.style.top=(q.y+(extra.dy??12))+'px';im.style.zIndex=extra.z??zDe(c,l);
   if(extra.id)im.id=extra.id;
+  if(extra.cls&&/\b(dec|sede)\b/.test(extra.cls)){const k=src+'@'+c+','+l;im.dataset.k=k;aplicarDpos(im,k);}
   mundo.appendChild(im);return im;
+}
+function aplicarDpos(el,k){
+  try{if(VISITA||VITRINE)return;}catch(_){return;}
+  const d=estado.dpos&&estado.dpos[k];if(!d)return;
+  el.dataset.l0=parseFloat(el.style.left);el.dataset.t0=parseFloat(el.style.top);
+  el.style.left=(parseFloat(el.style.left)+d.x)+'px';el.style.top=(parseFloat(el.style.top)+d.y)+'px';
+  el.style.zIndex=(parseInt(el.style.zIndex)||100)+Math.round(d.y/21);
 }
 function criarChao(){
   const a=-1.5,b=COLS+1.5,bl=LINHAS+1.5,P=[isoXY(a,a),isoXY(b,a),isoXY(b,bl),isoXY(a,bl)];
@@ -782,7 +792,13 @@ function montarToolbar(){
   tb.appendChild(col);
 }
 /* arrastar + zoom com limite mínimo de 60% */
-let toques={};
+let toques={},arrD=null;
+mundo.addEventListener('pointerdown',e=>{
+  if(!estado.modoMover||VISITA||VITRINE)return;
+  const el=e.target.closest&&e.target.closest('[data-k]');if(!el)return;
+  const k=el.dataset.k;if(!estado.dpos)estado.dpos={};
+  arrD={el,k,pos:estado.dpos[k]||{x:0,y:0}};e.preventDefault();
+});
 palco.addEventListener('pointerdown',e=>{toques[e.pointerId]={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,cap:false};});
 palco.addEventListener('pointermove',e=>{
   if(!toques[e.pointerId])return;
@@ -794,6 +810,11 @@ palco.addEventListener('pointermove',e=>{
   if(lista.length===2){
     const d=Math.hypot(lista[0].x-lista[1].x,lista[0].y-lista[1].y);
     if(palco._p)zoomEm(zoom*d/palco._p,(lista[0].x+lista[1].x)/2,(lista[0].y+lista[1].y)/2); palco._p=d;
+  }else if(arrD){
+    const dx=(e.clientX-ant.x)/zoom,dy=(e.clientY-ant.y)/zoom;
+    arrD.pos.x+=dx;arrD.pos.y+=dy;estado.dpos[arrD.k]=arrD.pos;
+    arrD.el.style.left=(parseFloat(arrD.el.style.left)+dx)+'px';arrD.el.style.top=(parseFloat(arrD.el.style.top)+dy)+'px';
+    arrD.el.style.zIndex=(parseInt(arrD.el.style.zIndex)||100)+Math.round(dy/21);
   }else if(itemArrastando){
     const pos=estado.itensFixos[itemArrastando];
     pos.x+=(e.clientX-ant.x)/zoom;pos.y+=(e.clientY-ant.y)/zoom;
@@ -801,7 +822,7 @@ palco.addEventListener('pointermove',e=>{
     if(el){el.style.left=pos.x+'px';el.style.top=pos.y+'px';el.style.zIndex=100+Math.round((pos.y+OFFY)/21);}
   }else{camX+=e.clientX-ant.x;camY+=e.clientY-ant.y;aplicarCamera();}
 });
-addEventListener('pointerup',e=>{delete toques[e.pointerId];palco._p=null;if(itemArrastando){itemArrastando=null;salvar();mostrar('✥ Item movido e salvo!');}});
+addEventListener('pointerup',e=>{delete toques[e.pointerId];palco._p=null;if(arrD){arrD=null;salvar();mostrar('✥ Movido e salvo!');}if(itemArrastando){itemArrastando=null;salvar();mostrar('✥ Item movido e salvo!');}});
 palco.addEventListener('wheel',e=>{e.preventDefault();zoomEm(zoom*(e.deltaY<0?1.12:0.88),e.clientX,e.clientY);},{passive:false});
 palco.addEventListener('dblclick',e=>{zoomEm(1,e.clientX,e.clientY);});
 addEventListener('resize',aplicarCamera);
@@ -834,15 +855,15 @@ function abrirOrganizar(){
   if(VISITA){mostrar('👀 Volte para a sua fazenda para organizar os itens.');return;}
   modalAtual='organizar';
   abrirModal('✥ Organizar a fazenda','<p><b>Este botão não apaga o seu progresso.</b> Moedas, nível, lotes, plantações e animais ficam como estão. Aqui você só muda a <b>posição</b> dos animais e das construções.</p>'+
-    '<button class="grande" id="bMover">'+(estado.modoMover?'✅ Desligar modo mover':'✥ Ligar modo mover (arraste os itens)')+'</button>'+
+    '<button class="grande" id="bMover">'+(estado.modoMover?'✅ Desligar modo mover':'✥ Ligar modo mover (casas, prédios, árvores, animais)')+'</button>'+
     '<button class="grande" id="bRest" style="background:#c9a36a">↺ Voltar itens aos lugares originais</button>'+
     '<button class="grande" id="bGal" style="background:#5aa8e8">🖼️ Ver fazendas no nível máximo</button>');
-  $('bMover').onclick=()=>{estado.modoMover=!estado.modoMover;salvar();fecharModal();mostrar(estado.modoMover?'✥ Modo mover LIGADO: arraste os itens':'✥ Modo mover desligado');};
+  $('bMover').onclick=()=>{estado.modoMover=!estado.modoMover;document.body.classList.toggle('mover',estado.modoMover);salvar();fecharModal();mostrar(estado.modoMover?'✥ Modo mover LIGADO: arraste os itens':'✥ Modo mover desligado');};
   $('bGal').onclick=()=>abrirGaleria(0);
   $('bRest').onclick=()=>{
     abrirModal('⚠️ Voltar itens aos lugares originais?','<p>Os animais e as construções <b>voltam para as posições de fábrica</b> e você perde a arrumação que fez.</p><p style="margin-top:6px">Seu progresso <b>não</b> é apagado.</p><button class="grande" id="bSim" style="background:#e0603a">Sim, voltar aos lugares originais</button><button class="grande" id="bNao">Cancelar</button>');
     $('bNao').onclick=abrirOrganizar;
-    $('bSim').onclick=()=>{estado.itensFixos={};estado.modoMover=false;desenharItens();salvar();fecharModal();somClique();mostrar('↺ Itens de volta aos lugares originais');};
+    $('bSim').onclick=()=>{estado.itensFixos={};estado.dpos={};estado.modoMover=false;salvar();somClique();location.reload();};
   };
 }
 $('btnReset').onclick=()=>{somClique();abrirOrganizar();};
@@ -1656,7 +1677,7 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
-  try{checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();}catch(e){}
+  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
@@ -1743,6 +1764,7 @@ function criarPonto(id,src,w,c,l,fn,cls){
   const q=isoXY(c,l),d=document.createElement('div');d.className='item comimg ponto '+(cls||'');d.dataset.id=id;
   d.style.left=q.x+'px';d.style.top=q.y+'px';d.style.zIndex=100+Math.round((q.y+OFFY)/21);
   d.innerHTML='<span class="rotulo"></span><img src="'+src+'" style="width:'+w+'px" draggable="false">';
+  d.dataset.k='p:'+id;aplicarDpos(d,'p:'+id);
   d.addEventListener('click',()=>{if(VISITA){mostrar('👀 Você está só visitando. Toque nas plantações prontas para ajudar na colheita!');return;}if(!estado.modoMover)fn();});mundo.appendChild(d);return d;
 }
 function placaSede(c,l,html,h,fs,ty){
