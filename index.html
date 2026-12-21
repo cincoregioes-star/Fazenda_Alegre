@@ -98,6 +98,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile .hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:6;cursor:pointer}
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
+.pessoa{position:absolute;pointer-events:none;transform:translate(-50%,-100%);transition:opacity .25s}
+.pessoa img{width:34px;display:block;animation:andar .5s ease-in-out infinite alternate;transform-origin:50% 100%}
+@keyframes andar{from{margin-top:0}to{margin-top:-3px}}
 .proibido{animation:tremer .3s 3;filter:drop-shadow(0 0 6px #e62e2e) !important}
 @keyframes tremer{0%,100%{transform:translate(-50%,-100%)}25%{transform:translate(calc(-50% - 6px),-100%)}75%{transform:translate(calc(-50% + 6px),-100%)}}
 .mover .obj[data-k]{pointer-events:auto;cursor:move;filter:drop-shadow(0 0 3px #ffd23a)}
@@ -277,6 +280,7 @@ CULTURAS.milho.icoImg='img-saco-milho.webp';CULTURAS.trigo.icoImg='img-saco-trig
 const FASES={flores:['img-flores1.webp','img-flores2.webp','img-flores3.webp'],morango:['img-morango1.webp','img-morango2.webp','img-morango3.webp'],maracuja:['img-maracuja1.webp','img-maracuja2.webp','img-maracuja3.webp'],abobora:['img-abobora1.webp','img-abobora2.webp','img-abobora3.webp'],lavanda:['img-lavanda1.webp','img-lavanda2.webp','img-lavanda3.webp'],milho:['img-milho1.webp','img-milho2.webp','img-milho3.webp'],trigo:['img-muda.webp','img-muda.webp','img-trigo3.webp'],cenoura:['img-muda.webp','img-muda.webp','img-cenoura3.webp'],alface:['img-alface1.webp','img-alface2.webp','img-alface3.webp'],couve:['img-couve1.webp','img-couve2.webp','img-couve3.webp'],tomate:['img-tomate1.webp','img-tomate2.webp','img-tomate3.webp']};
 const TILE_W=72, TILE_H=42;
 const COLS=76, COLR=66, LINHAS=72, OFFY=840, PRECO_CANT=12; // preço = 12 moedas por canteiro (10x10 = 1.200)
+const LIN_B=49, LIN_C=54, CONEC=[3,37];
 const COL_ESTRADA=19, COL_TRILHO=20, LIN_CRUZA=22, LIN_RUA=45, COL_DIST=49, LIN_S1=58, LIN_S2=66;
 const ZOOM_MIN=0.55, ZOOM_MAX=2.5;
 /* LOTES: c,l = canto; w,h = tamanho. Os 2 primeiros já vêm liberados. */
@@ -433,6 +437,9 @@ function montarMapa(){
   celula(COL_ESTRADA,LIN_CRUZA).t='cruz4';celula(COL_TRILHO,LIN_CRUZA).t='passagem';
   for(let c=0;c<COLR;c++)celula(c,LIN_RUA).t='estrada';
   celula(COL_ESTRADA,LIN_RUA).t='cruz4';celula(COL_TRILHO,LIN_RUA).t='passagem';
+  /* ruas internas da vila (o povo anda por elas): linhas 49 e 54 + ligações nas colunas 3 e 37 */
+  [LIN_B,LIN_C].forEach(L2=>{for(let c=0;c<=40;c++)celula(c,L2).t='estrada';celula(COL_ESTRADA,L2).t='cruz4';celula(COL_TRILHO,L2).t='passagem';});
+  CONEC.forEach(cx=>{for(let l=LIN_RUA;l<=LIN_C;l++)celula(cx,l).t='estrada';[LIN_RUA,LIN_B,LIN_C].forEach(l=>celula(cx,l).t='cruz4');});
   for(let i=0;i<LINHAS;i++)celula(COL_DIST,i).t='estrada';
   [LIN_S1,LIN_S2].forEach(L2=>{for(let c=0;c<COLR;c++)celula(c,L2).t='estrada';celula(COL_ESTRADA,L2).t='cruz4';celula(COL_TRILHO,L2).t='passagem';});
   [LIN_CRUZA,LIN_RUA,LIN_S1,LIN_S2].forEach(L2=>celula(COL_DIST,L2).t='cruz4');
@@ -532,7 +539,7 @@ function criarCanteiros(){
     }else{
       div.classList.add('rd');
       let src='img-estrada1.webp',w=76;
-      if(ce.t==='estrada')src=(col===COL_ESTRADA||col===COL_DIST)?'img-estrada1.webp':'img-estrada2.webp';
+      if(ce.t==='estrada')src=(col===COL_ESTRADA||col===COL_DIST||CONEC.includes(col))?'img-estrada1.webp':'img-estrada2.webp';
       if(ce.t==='cruz4')src='img-estrada3.webp';
       if(ce.t==='trilho'){src='img-trilho1.webp';w=66;}
       if(ce.t==='passagem'){src='img-cruzamento.webp';w=80;}
@@ -624,10 +631,88 @@ function desenharDecoracoes(){
    ['img-poco.webp',6,23,58],['img-caju2.webp',12,23,80],['img-carnauba.webp',30,22,54],
    ['img-carnauba.webp',0,41,60],['img-caju.webp',0,44,90],['img-carnauba2.webp',0,48,56],['img-caju2.webp',0,52,88],
    ['img-carnauba2.webp',39,41,58],['img-caju.webp',39,45,86],['img-carnauba.webp',39,49,60],['img-caju2.webp',39,53,84],
-   ['img-carnauba.webp',9,53.6,60],['img-carnauba2.webp',23,41,56],['img-caju.webp',16,41.4,80]
+   ['img-carnauba2.webp',23,41,56],['img-caju.webp',16,41.4,80]
   ].forEach(([src,c,l,w])=>D(src,c,l,w,12));
   {const pv=document.createElement('div');pv.className='pvila dec';const q=isoXY(17.6,41.4);pv.style.left=q.x+'px';pv.style.top=(q.y+12)+'px';pv.style.zIndex=zDe(17,41)+1;
    pv.innerHTML='<img src="img-placa2.webp" style="height:100px" alt=""><div class="tx" style="top:36%;font-size:10px">VILA<br>FINANCEIRA<br>🏗️ Loja</div>';mundo.appendChild(pv);}
+}
+/* ---------- gente andando pelas ruas, entrando e saindo das lojas ---------- */
+const PESSOAS_IMG=['img-pessoa1.webp','img-pessoa2.webp','img-pessoa3.webp','img-pessoa4.webp','img-pessoa5.webp','img-pessoa6.webp','img-pessoa7.webp','img-pessoa8.webp'];
+const RUAS_H=[LIN_RUA,LIN_B,LIN_C];
+let _gente=[],_genteTimer=null,_genteOk=[];
+function predioPortas(){
+  const r=[];
+  Object.entries(FIXO_SLOT).forEach(([id,[tp,ix]])=>{
+    if(tp!=='bld'||!estado.comprados[id])return;
+    const sl=SLOTS.bld[ix];if(!sl)return;
+    r.push({id,c:sl[0],l:sl[1],rua:sl[1]<50?LIN_B:LIN_C});
+  });
+  return r;
+}
+function caminhoPorRuas(c0,a,ct,b){
+  if(a===b)return [[ct,b]];
+  let melhor=CONEC.concat([COL_ESTRADA]).reduce((m,x)=>Math.abs(c0-x)+Math.abs(x-ct)<Math.abs(c0-m)+Math.abs(m-ct)?x:m,COL_ESTRADA);
+  /* a avenida da estação (col 19) e as ligações 3 e 37 só vão da rua 45 até a 54 */
+  return [[melhor,a],[melhor,b],[ct,b]];
+}
+function novaGente(img){
+  const el=document.createElement('div');el.className='pessoa';
+  el.innerHTML='<img src="'+img+'" alt="" draggable="false">';
+  mundo.appendChild(el);
+  const rua=RUAS_H[Math.floor(Math.random()*RUAS_H.length)];
+  const g={el,c:3+Math.random()*34,l:rua,rua,fila:[],est:'anda',t:0,pred:null,vel:0.9+Math.random()*0.5,dir:1};
+  _gente.push(g);escolherDestino(g);return g;
+}
+function escolherDestino(g){
+  const ps=predioPortas();
+  if(ps.length&&Math.random()<0.7){
+    const pr=ps[Math.floor(Math.random()*ps.length)];
+    g.pred=pr;g.fila=caminhoPorRuas(g.c,g.rua,pr.c,pr.rua);
+  }else{
+    g.pred=null;const b=RUAS_H[Math.floor(Math.random()*RUAS_H.length)],ct=3+Math.random()*34;
+    g.fila=caminhoPorRuas(g.c,g.rua,ct,b);
+  }
+}
+function posGente(g){
+  const q=isoXY(g.c,g.l);
+  g.el.style.left=q.x+'px';g.el.style.top=(q.y+8)+'px';
+  g.el.style.zIndex=zDe(g.c,g.l)+2;
+}
+function passoGente(dt){
+  _gente.forEach(g=>{
+    if(g.est==='dentro'){g.t-=dt;if(g.t<=0){g.est='saindo';g.c=g.pred.c;g.l=g.pred.l;posGente(g);g.el.style.opacity='1';g.fila=[[g.pred.c,g.pred.rua]];g.rua=g.pred.l;}return;}
+    if(g.est==='entrando'){
+      const alvo=[g.pred.c,g.pred.l];const dc=alvo[0]-g.c,dl=alvo[1]-g.l,d=Math.hypot(dc,dl),m=g.vel*dt;
+      if(d<=m){g.c=alvo[0];g.l=alvo[1];g.est='dentro';g.t=4+Math.random()*7;g.el.style.opacity='0';posGente(g);}
+      else{g.c+=dc/d*m;g.l+=dl/d*m;g.el.style.opacity=String(Math.max(0,Math.min(1,d/1.2)));posGente(g);}
+      return;
+    }
+    const w=g.fila[0];
+    if(!w){
+      if(g.est==='anda'&&g.pred){g.est='entrando';g.rua=g.pred.rua;return;}
+      if(g.est==='saindo')g.est='anda';
+      g.rua=Math.round(g.l);g.rua=RUAS_H.reduce((m,x)=>Math.abs(x-g.l)<Math.abs(m-g.l)?x:m,RUAS_H[0]);
+      g.pred=null;escolherDestino(g);return;
+    }
+    const dc=w[0]-g.c,dl=w[1]-g.l,d=Math.hypot(dc,dl),m=g.vel*dt;
+    if(d<=m){g.c=w[0];g.l=w[1];g.fila.shift();if(!g.fila.length&&g.est==='anda')g.rua=w[1];}
+    else{g.c+=dc/d*m;g.l+=dl/d*m;}
+    const sx=(dc-dl)>=0?1:-1;if(Math.abs(dc-dl)>0.01&&sx!==g.dir){g.dir=sx;g.el.firstChild.style.transform='scaleX('+sx+')';}
+    posGente(g);
+  });
+}
+function iniciarPessoas(){
+  _gente.forEach(g=>g.el.remove());_gente=[];clearInterval(_genteTimer);
+  if(VISITA)return;
+  let n=PESSOAS_IMG.length;const ok=[];
+  PESSOAS_IMG.forEach(src=>{const im=new Image();im.onload=()=>{ok.push(src);if(--n===0)lancarGente(ok);};im.onerror=()=>{if(--n===0)lancarGente(ok);};im.src=src;});
+}
+function lancarGente(ok){
+  if(!ok.length)return;
+  const q=Math.min(10,3+Math.floor(predioPortas().length*0.8));
+  for(let i=0;i<q;i++)novaGente(ok[i%ok.length]);
+  let ult=Date.now();
+  _genteTimer=setInterval(()=>{const a=Date.now();const dt=Math.min(0.3,(a-ult)/1000);ult=a;if(document.hidden)return;passoGente(dt);},60);
 }
 function desenharTrem(){
   mundo.querySelectorAll('.trem').forEach(e=>e.remove());
@@ -855,11 +940,12 @@ function zonaProibida(k,pos){
   const m=/@(-?[\d.]+),(-?[\d.]+)$/.exec(k);if(!m)return '';
   const q=isoXY(+m[1],+m[2]),x=q.x+pos.x,y=q.y+pos.y;
   const sm=(y+OFFY)/21,df=x/36,c=(sm+df)/2,l=(sm-df)/2;
-  if(c<-0.5||c>40.5||l<-0.5||l>54.5)return 'Essa área fica fora da sua fazenda.';
+  if(c<-0.5||c>40.5||l<-0.5||l>56)return 'Essa área fica fora da sua fazenda.';
   for(const L of LOTES){if(L.aqua)continue;if(c>L.c-0.4&&c<L.c+L.w+0.4&&l>L.l-0.4&&l<L.l+L.h+0.4)return 'Aqui é um lote de plantio. Escolha outro lugar.';}
   if(c>18.2&&c<21.8)return 'Aqui passam a estrada e os trilhos do trem.';
   if(l>21.2&&l<23.8)return 'Aqui é a estrada entre os lotes.';
-  if(Math.abs(l-LIN_RUA)<1.8)return 'Aqui é a rua da vila.';
+  if(Math.abs(l-LIN_RUA)<1.8||Math.abs(l-LIN_B)<1.1||Math.abs(l-LIN_C)<1.1)return 'Aqui é uma rua da vila.';
+  if(l>LIN_RUA&&l<LIN_C&&CONEC.some(cx=>Math.abs(c-cx)<1.1))return 'Aqui é uma rua da vila.';
   for(const t of Object.keys(SLOTS))for(const sl of SLOTS[t])if(Math.hypot(c-sl[0],l-sl[1])<1.8)return 'Este lugar é reservado para os animais e construções da loja.';
   for(const id in POS_PADRAO){const p=POS_PADRAO[id],pc=(((p.y+OFFY)/21)+p.x/36)/2,pl=(((p.y+OFFY)/21)-p.x/36)/2;if(Math.hypot(c-pc,l-pl)<1.6)return 'Já existe um item da fazenda perto daqui.';}
   if(Math.hypot(c-24,l-27.6)<3)return 'Aqui fica a estação do trem.';
@@ -1024,8 +1110,8 @@ const CAT=[
 ];
 const SLOTS={
   slab:[[3,43],[6.8,43],[10.6,43],[14.4,43],[18.2,43],[24.3,43],[28,43],[31.7,43],[35.4,43]],
-  bld:(()=>{const r=[];[47.6,51].forEach(l=>[16.5,24.5,12.5,28.5,8.5,32.5].forEach(c=>r.push([c,l])));return r;})(),
-  jardim:[[10.5,52.6],[14.5,52.6],[26.5,52.6],[30.5,52.6],[34.5,52.6],[5,52.6],[37.8,52.6]],
+  bld:(()=>{const r=[];[47.4,52.4].forEach(l=>[16.5,24.5,12.5,28.5,8.5,32.5].forEach(c=>r.push([c,l])));return r;})(),
+  jardim:[[10.5,47.6],[14.5,47.6],[26.5,47.6],[30.5,47.6],[34.5,47.6],[6,47.6],[13,52.6]],
   pet:[[3.6,11.2],[0.8,11.4],[5.8,16.2],[3.2,17.6],[1.0,20.8],[6,20.6],[0.8,14],[6,8.4],[2.2,7.8],[3.4,13.9],[5.9,19.2],[0.6,18.4],[4.6,8.9],[2.4,19.8]]
 };
 /* cada item da loja tem um lugar fixo, bem espalhado (sem mover) */
@@ -2282,7 +2368,7 @@ function montarVitrine(){
     c.cultura=k;c.regas=2;c.estado=pronto?'pronto':'crescendo';c.ini=Date.now()-cult.tempo*600;c.fim=pronto?Date.now()-1:Date.now()+cult.tempo*1000*60;
     desenharCanteiro(c);
   });
-  desenharCercas();desenharSinais();desenharItens();desenharNegocios();atualizarRotulosSede();montarToolbar();montarMenu();atualizarTopo();placaNome();
+  desenharCercas();desenharSinais();desenharItens();iniciarPessoas();desenharNegocios();atualizarRotulosSede();montarToolbar();montarMenu();atualizarTopo();placaNome();
   $('intro').style.display='none';
 }
 
@@ -2307,7 +2393,7 @@ function aplicarCant(lista){
 }
 function reconstruirMundo(cant){
   canteiros.forEach(c=>visTile(c));aplicarCant(cant);
-  desenharCercas();desenharSinais();desenharItens();desenharNegocios();atualizarRotulosSede();placaNome();montarToolbar();montarMenu();atualizarTopo();
+  desenharCercas();desenharSinais();desenharItens();iniciarPessoas();desenharNegocios();atualizarRotulosSede();placaNome();montarToolbar();montarMenu();atualizarTopo();
 }
 
 /* ---------- missões do dia ---------- */
@@ -2550,7 +2636,7 @@ function ajudarColher(c){
 }
 setInterval(atualizarDots,2000);setInterval(()=>{try{atualizarTopo();}catch(e){}},4000);
 
-montarMapa();criarCanteiros();desenharDecoracoes();desenharTrem();desenharItens();desenharSede();criarNuvens();criarFauna();montarToolbar();zoom=1;centrarCamera();aplicarCamera();atualizarTopo();montarMenu();if(/[?&]teste=1/.test(location.search))alternarTeste(true);
+montarMapa();criarCanteiros();desenharDecoracoes();desenharTrem();desenharItens();desenharSede();criarNuvens();criarFauna();iniciarPessoas();montarToolbar();zoom=1;centrarCamera();aplicarCamera();atualizarTopo();montarMenu();if(/[?&]teste=1/.test(location.search))alternarTeste(true);
 if(!VITRINE){aplicarCant(estado.cant);cantOK=true;rolarDia();atualizarDots();
   /* presente único: +5.000 moedas para quem já jogava (quem começa agora já nasce com 5.000) */
   if(!estado.bonus5k){
