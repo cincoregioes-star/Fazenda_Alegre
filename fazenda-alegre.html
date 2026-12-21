@@ -245,9 +245,9 @@ body.visita #gearEsq{display:none!important}
 
 <script>
 const CULTURAS={
-  trigo:{nome:'Trigo',ico:'🌾',custo:10,tempo:3600,venda:30,xp:12},
-  flores:{nome:'Flores',ico:'🌸',custo:12,tempo:7200,venda:42,xp:14},
-  cenoura:{nome:'Cenoura',ico:'🥕',custo:15,tempo:10800,venda:62,xp:18},
+  trigo:{nome:'Trigo',ico:'🌾',custo:10,tempo:300,venda:18,xp:6},
+  flores:{nome:'Flores',ico:'🌸',custo:12,tempo:900,venda:28,xp:8},
+  cenoura:{nome:'Cenoura',ico:'🥕',custo:15,tempo:1800,venda:40,xp:12},
   milho:{nome:'Milho',ico:'🌽',custo:20,tempo:21600,venda:100,xp:28},
   morango:{nome:'Morango',ico:'🍓',custo:24,tempo:43200,venda:150,xp:40},
   abobora:{nome:'Abóbora',ico:'🎃',custo:28,tempo:86400,venda:260,xp:70},
@@ -924,7 +924,7 @@ setInterval(()=>{canteiros.forEach(c=>{if(c.estado==='crescendo'&&Date.now()>=c.
 
 /* ================= NOVO: produtos, estoque, mercado, loja, fábricas, banco, escola ================= */
 const PROD={
-  trigo:{n:'Trigo',i:'🌾',v:30},cenoura:{n:'Cenoura',i:'🥕',v:62},flores:{n:'Flores',i:'🌸',v:42},milho:{n:'Milho',i:'🌽',v:100},
+  trigo:{n:'Trigo',i:'🌾',v:18},cenoura:{n:'Cenoura',i:'🥕',v:40},flores:{n:'Flores',i:'🌸',v:28},milho:{n:'Milho',i:'🌽',v:100},
   morango:{n:'Morango',i:'🍓',v:150},maracuja:{n:'Maracujá',i:'🍈',v:450},abobora:{n:'Abóbora',i:'🎃',v:260},lavanda:{n:'Lavanda',i:'💜',v:700},peixe:{n:'Peixe (tilápia)',i:'🐟',v:52},alface:{n:'Alface',i:'🥬',v:48},couve:{n:'Couve',i:'🥦',v:62},tomate:{n:'Tomate',i:'🍅',v:90},
   leite:{n:'Leite',i:'🥛',v:30},ovo:{n:'Ovos',i:'🥚',v:16},mel:{n:'Mel',i:'🍯',v:50},laranja:{n:'Laranja',i:'🍊',v:22},coco:{n:'Coco',i:'🥥',v:28},
   la:{n:'Lã',i:'🧶',v:40},leiteCabra:{n:'Leite de cabra',i:'🐐',v:36},adubo:{n:'Adubo',i:'🌱',v:24},fruta:{n:'Frutas',i:'🍑',v:26},maca:{n:'Maçã',i:'🍎',v:32},

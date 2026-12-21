@@ -73,10 +73,10 @@ Arte 3D gerada com Flow. Fonte Dancing Script (licença SIL OFL). Jogo e projeto
 
 | Cultura | Tempo | | Cultura | Tempo |
 |---|---|---|---|---|
-| Trigo | 1 h | | Abóbora | 1 dia |
-| Flores | 2 h | | Tomate (aquaponia) | 1 dia |
+| Trigo | 5 min | | Abóbora | 1 dia |
+| Flores | 15 min | | Tomate (aquaponia) | 1 dia |
 | Alface (aquaponia) | 2 h | | Maracujá | 2 dias |
-| Cenoura | 3 h | | Lavanda | 3 dias |
+| Cenoura | 30 min | | Lavanda | 3 dias |
 | Milho | 6 h | | Couve (aquaponia) | 8 h |
 | Morango | 12 h | | | |
 
