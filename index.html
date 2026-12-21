@@ -2264,6 +2264,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
+const VERSAO_JOGO='21/12 · 15h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
@@ -2337,9 +2338,12 @@ async function abrirAmigos(){
    '<button class="btnMini" id="bConvidar">📲 Convidar amigos</button> <button class="btnMini" id="bCopiar">📋 Copiar código</button>'+
    '<p style="margin-top:12px">Tem o código de um amigo?</p><div style="display:flex;gap:6px;justify-content:center;margin:6px 0"><input id="inCodigo" maxlength="8" placeholder="CÓDIGO" style="width:130px;font-size:20px;text-align:center;padding:6px;border-radius:12px;border:3px solid #c98a2b;text-transform:uppercase;font-weight:900"><button class="btnMini" id="bAdd">Adicionar</button></div>'+
    '<div class="card" style="margin:8px 0;text-align:left;align-items:stretch"><b>📅 Hoje</b><small>👥 Visitas: '+d.visitados.length+' / '+META_VISITAS+' • 🤝 Colheitas ajudando: '+(eu_().stats.ajuda-(d.base.ajuda||0))+'</small></div>'+
-   '<b>Meus amigos</b><div id="listaAmigos"><p style="margin:8px 0">Carregando…</p></div>';
+   '<b>Meus amigos</b><div id="listaAmigos"><p style="margin:8px 0">Carregando…</p></div>'+(ONLINE?'<div style="margin-top:10px;text-align:center"><button class="btnMini" id="bReco">🔄 Reconectar / gerar código novo</button><br><small style="color:#8a6a3a">versão '+VERSAO_JOGO+'</small></div>':'<small style="color:#8a6a3a">versão '+VERSAO_JOGO+'</small>');
   abrirModal('👥 Amigos',h);
   $('bConvidar').onclick=convidarAmigos;
+  if($('bReco'))$('bReco').onclick=async()=>{const b=$('bReco');b.disabled=true;b.textContent='Conectando…';
+    try{const S0=eu_().social;S0.id=null;S0.segredo=null;S0.codigo=null;S0.demo=null;await Soc.iniciar();await Soc.salvarFazenda();mostrar('✅ Conectado! Seu código: '+eu_().social.codigo);somMoeda();abrirAmigos();}
+    catch(e){b.disabled=false;b.textContent='🔄 Reconectar / gerar código novo';mostrar('📡 Sem conexão com o servidor. Verifique a internet.');}};
   $('bCopiar').onclick=async()=>{mostrar((await copiarTexto(linkConvite()))?'📋 Link de convite copiado!':'Não consegui copiar. Anote o código.');};
   $('bAdd').onclick=async()=>{const c=$('inCodigo').value;$('bAdd').disabled=true;try{const r=await Soc.adicionar(c);if(r&&r.ok){mostrar('🤝 '+r.amigo.nome+' agora é seu amigo!');somMoeda();salvar();}else mostrar('⚠️ '+((r&&r.erro)||'Não deu certo.'));}catch(e){mostrar('📡 Sem conexão com o servidor.');}if(modalAtual==='amigos')abrirAmigos();};
   try{
