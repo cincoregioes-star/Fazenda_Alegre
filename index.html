@@ -294,7 +294,7 @@ function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
 const ESTADO_NOVO=()=>({moedas:5000,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
-  estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
+  loteTodo:true,loteAuto:true,estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
 const VITRINE=/[?&]vitrine=1/.test(location.search);
 let VISITA=false,eu=null,cantOK=false;
@@ -2417,6 +2417,8 @@ if(!VITRINE){aplicarCant(estado.cant);cantOK=true;rolarDia();atualizarDots();
     if(estado.moedas!==5000||estado.nomeOk||(estado.stats&&estado.stats.plantar>0)){estado.moedas+=5000;ex('premio',5000);setTimeout(()=>{try{atualizarTopo();mostrar('🎁 Presente: +5.000 moedas na sua fazenda!');somMoeda();}catch(e){}},1800);}
     estado.bonus5k=true;salvar();
   }
+  /* lote todo ligado por padrão (uma vez) para quem já jogava */
+  if(!estado.loteAuto){estado.loteAuto=true;estado.loteTodo=true;salvar();montarToolbar();}
   if(estado.nomeOk){$('inNomeIntro').value=estado.nome;$('boxNomeIntro').style.display='none';}
   const mA=/[?&]amigo=([A-Za-z0-9]{4,8})/.exec(location.search);if(mA){eu_().social.pendente=mA[1].toUpperCase();salvar();try{history.replaceState(null,'',location.pathname);}catch(e){}}
 }else{estado.nomeOk=true;}
