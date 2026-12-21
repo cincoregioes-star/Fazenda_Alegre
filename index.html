@@ -233,18 +233,29 @@ body.visita #gearEsq{display:none!important}
 
 <script>
 const CULTURAS={
-  trigo:{nome:'Trigo',ico:'🌾',custo:10,tempo:8,venda:28,xp:10},
-  cenoura:{nome:'Cenoura',ico:'🥕',custo:15,tempo:12,venda:42,xp:14},
-  flores:{nome:'Flores',ico:'🌸',custo:12,tempo:10,venda:36,xp:12},
-  milho:{nome:'Milho',ico:'🌽',custo:20,tempo:16,venda:60,xp:20},
-  morango:{nome:'Morango',ico:'🍓',custo:24,tempo:20,venda:78,xp:26},
-  maracuja:{nome:'Maracujá',ico:'🍈',custo:30,tempo:34,venda:135,xp:38},
-  abobora:{nome:'Abóbora',ico:'🎃',custo:28,tempo:26,venda:100,xp:36},
-  lavanda:{nome:'Lavanda',ico:'💜',custo:30,tempo:30,venda:115,xp:42,icoImg:'img-lavanda3.webp'},
-  alface:{nome:'Alface',ico:'🥬',custo:18,tempo:14,venda:48,xp:16,aqua:true},
-  couve:{nome:'Couve',ico:'🥦',custo:22,tempo:18,venda:62,xp:22,aqua:true},
-  tomate:{nome:'Tomate',ico:'🍅',custo:26,tempo:22,venda:90,xp:30,aqua:true}
+  trigo:{nome:'Trigo',ico:'🌾',custo:10,tempo:3600,venda:30,xp:12},
+  flores:{nome:'Flores',ico:'🌸',custo:12,tempo:7200,venda:42,xp:14},
+  cenoura:{nome:'Cenoura',ico:'🥕',custo:15,tempo:10800,venda:62,xp:18},
+  milho:{nome:'Milho',ico:'🌽',custo:20,tempo:21600,venda:100,xp:28},
+  morango:{nome:'Morango',ico:'🍓',custo:24,tempo:43200,venda:150,xp:40},
+  abobora:{nome:'Abóbora',ico:'🎃',custo:28,tempo:86400,venda:260,xp:70},
+  maracuja:{nome:'Maracujá',ico:'🍈',custo:30,tempo:172800,venda:450,xp:110},
+  lavanda:{nome:'Lavanda',ico:'💜',custo:30,tempo:259200,venda:700,xp:160,icoImg:'img-lavanda3.webp'},
+  alface:{nome:'Alface',ico:'🥬',custo:18,tempo:7200,venda:55,xp:16,aqua:true},
+  couve:{nome:'Couve',ico:'🥦',custo:22,tempo:28800,venda:95,xp:26,aqua:true},
+  tomate:{nome:'Tomate',ico:'🍅',custo:26,tempo:86400,venda:230,xp:62,aqua:true}
 };
+/* tempo de cultivo (segundos): horas para as culturas rápidas, 1 a 3 dias para as lentas. Modo aula: 120x mais rápido */
+function tCult(cid){return CULTURAS[cid].tempo/(estado.aula?120:1);}
+function fmtLongo(s){s=Math.max(0,Math.round(s));
+  if(s>=86400){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600);return d+(d>1?' dias':' dia')+(h?' '+h+' h':'');}
+  if(s>=3600){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+' h'+(m?' '+m+' min':'');}
+  if(s>=60){const m=Math.floor(s/60),x=s%60;return m+' min'+(x&&m<10?' '+x+' s':'');}
+  return s+' s';}
+function fmtCurto(s){s=Math.max(0,Math.round(s));
+  if(s>=86400)return Math.floor(s/86400)+'d'+(Math.floor(s%86400/3600)?Math.floor(s%86400/3600)+'h':'');
+  if(s>=3600)return Math.floor(s/3600)+'h'+(Math.floor(s%3600/60)?('0'+Math.floor(s%3600/60)).slice(-2):'');
+  if(s>=60)return Math.floor(s/60)+'m'+('0'+s%60).slice(-2);return s+'s';}
 CULTURAS.milho.icoImg='img-saco-milho.webp';CULTURAS.trigo.icoImg='img-saco-trigo.webp';CULTURAS.cenoura.icoImg='img-saco-cenoura.webp';
 const FASES={flores:['img-flores1.webp','img-flores2.webp','img-flores3.webp'],morango:['img-morango1.webp','img-morango2.webp','img-morango3.webp'],maracuja:['img-maracuja1.webp','img-maracuja2.webp','img-maracuja3.webp'],abobora:['img-abobora1.webp','img-abobora2.webp','img-abobora3.webp'],lavanda:['img-lavanda1.webp','img-lavanda2.webp','img-lavanda3.webp'],milho:['img-milho1.webp','img-milho2.webp','img-milho3.webp'],trigo:['img-muda.webp','img-muda.webp','img-trigo3.webp'],cenoura:['img-muda.webp','img-muda.webp','img-cenoura3.webp'],alface:['img-alface1.webp','img-alface2.webp','img-alface3.webp'],couve:['img-couve1.webp','img-couve2.webp','img-couve3.webp'],tomate:['img-tomate1.webp','img-tomate2.webp','img-tomate3.webp']};
 const TILE_W=72, TILE_H=42;
@@ -269,7 +280,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,dpos:{},kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:150,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:false,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -496,6 +507,8 @@ function criarCanteiros(){
       const idx=canteiros.length;
       div.innerHTML='<img class="base" alt="" draggable="false"><div class="hit"></div>';
       div.querySelector('.hit').onclick=()=>clicarCanteiro(idx);
+      div.querySelector('.hit').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')mostrarDica(idx,e.clientX,e.clientY);});
+      div.querySelector('.hit').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')mostrarDica(idx,e.clientX,e.clientY);});
       const c={col,lin,lote:ce.lote,estado:'vazio',cultura:null,fim:0,regas:0,el:div};
       canteiros.push(c);mundo.appendChild(div);visTile(c);
     }else{
@@ -571,7 +584,7 @@ function desenharCanteiro(c){
     c.el.appendChild(div);
   }
   const faltam=Math.max(0,Math.ceil((c.fim-Date.now())/1000));
-  if(faltam>0){const t=document.createElement('div');t.className='tempo';t.textContent=faltam+'s'+(c.regas?' 💧'.repeat(c.regas):'');c.el.appendChild(t);}
+  if(faltam>0){const t=document.createElement('div');t.className='tempo';t.textContent=fmtCurto(faltam)+(c.regas?' 💧'.repeat(c.regas):'');c.el.appendChild(t);}
 }
 function desenharDecoracoes(){
   mundo.querySelectorAll('.dec').forEach(e=>e.remove());
@@ -706,6 +719,29 @@ function criarFauna(){
     mundo.appendChild(d);
   }
 }
+/* ---- dica do canteiro: nome, fase e tempo para colher (3 s) ---- */
+let _dicaEl=null,_dicaT=0,_dicaI=0,_dicaIdx=-1;
+function textoDica(c){
+  if(!c||!loteLivre(c.lote))return null;
+  if(c.estado==='vazio')return '🟫 <b>Canteiro vazio</b><br><small>Escolha uma semente e toque para plantar</small>';
+  const cu=CULTURAS[c.cultura],ico=cu.ico;
+  if(c.estado==='pronto')return ico+' <b>'+cu.nome+'</b><br>✅ Pronta (fase 3 de 3)<br><small>Toque para colher agora</small>';
+  const tot=Math.max(1,c.fim-c.ini),prog=(Date.now()-c.ini)/tot,falta=Math.max(0,(c.fim-Date.now())/1000);
+  const fase=prog<0.5?'🌱 Muda (fase 1 de 3)':'🌿 Crescendo (fase 2 de 3)';
+  const dica=cu.aqua?'♻️ Água dos peixes: já regado':(c.regas>=2?'💧 Regado 2 vezes':(c.regas?'💧 Regado 1 vez: regue de novo':'💧 Regue para encurtar o tempo'));
+  return ico+' <b>'+cu.nome+'</b><br>'+fase+'<br>⏳ Faltam <b>'+fmtLongo(falta)+'</b><br><small>'+dica+'</small>';
+}
+function mostrarDica(idx,x,y){
+  const h=textoDica(canteiros[idx]);if(!h)return;
+  if(!_dicaEl){_dicaEl=document.createElement('div');_dicaEl.style.cssText='position:fixed;z-index:60;pointer-events:none;background:rgba(40,24,8,.92);color:#fff;font:600 13px/1.35 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;max-width:230px;box-shadow:0 3px 10px rgba(0,0,0,.4)';document.body.appendChild(_dicaEl);}
+  _dicaIdx=idx;_dicaEl.innerHTML=h;_dicaEl.style.display='block';
+  const w=_dicaEl.offsetWidth,hh=_dicaEl.offsetHeight;
+  _dicaEl.style.left=Math.max(6,Math.min(innerWidth-w-6,x-w/2))+'px';
+  _dicaEl.style.top=Math.max(6,y-hh-22)+'px';
+  clearTimeout(_dicaT);clearInterval(_dicaI);
+  _dicaT=setTimeout(()=>{_dicaEl.style.display='none';clearInterval(_dicaI);},3000);
+  _dicaI=setInterval(()=>{const t=textoDica(canteiros[_dicaIdx]);if(t)_dicaEl.innerHTML=t;},500);
+}
 function clicarCanteiro(idx){
   const c=canteiros[idx];
   if(VISITA)return ajudarColher(c);
@@ -737,7 +773,7 @@ function clicarCanteiro(idx){
     const custo=Math.round(cult.custo*(estado.comprados.sementes?0.9:1));
     if(estado.moedas<custo){mostrar('🪙 Moedas insuficientes.');return;}
     estado.moedas-=custo;ex('plantio',custo);c.estado='crescendo';c.cultura=estado.ferramenta;c.regas=0;c.adubado=false;
-    c.ini=Date.now();c.fim=Date.now()+cult.tempo*1000*(estado.comprados.trator?0.85:1);if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}estado.stats.plantar++;somPlantar();desenharCanteiro(c);mostrar(cult.aqua?'🌱 '+cult.nome+' plantado! ♻️ A água dos peixes já rega e aduba: cresce mais rápido.':'🌱 '+cult.nome+' plantado!');
+    c.ini=Date.now();c.fim=Date.now()+tCult(estado.ferramenta)*1000*(estado.comprados.trator?0.85:1);if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}estado.stats.plantar++;somPlantar();desenharCanteiro(c);mostrar(cult.aqua?'🌱 '+cult.nome+' plantado! ♻️ A água dos peixes já rega e aduba: cresce mais rápido.':'🌱 '+cult.nome+' plantado!');
   }
   salvar();atualizarTopo();
 }
@@ -765,7 +801,7 @@ function acaoLote(c){
 function plantarCanteiro(c,cid){
   const cult=CULTURAS[cid];
   c.estado='crescendo';c.cultura=cid;c.regas=0;c.adubado=false;c.ini=Date.now();
-  c.fim=Date.now()+cult.tempo*1000*(estado.comprados.trator?0.85:1);
+  c.fim=Date.now()+tCult(cid)*1000*(estado.comprados.trator?0.85:1);
   if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}
   estado.stats.plantar++;desenharCanteiro(c);
 }
@@ -783,7 +819,7 @@ function montarToolbar(){
   lt.innerHTML='<span class="ico">🧺</span>Lote<br><small>todo: '+(estado.loteTodo?'sim':'não')+'</small>';
   lt.onclick=()=>{somClique();estado.loteTodo=!estado.loteTodo;montarToolbar();salvar();mostrar(estado.loteTodo?'🧺 Lote todo LIGADO: escolha a semente e toque num canteiro para plantar o lote inteiro (também rega e colhe).':'🧺 Lote todo desligado: um canteiro por vez.');};
   tb.appendChild(lt);
-  Object.entries(CULTURAS).filter(([id,c])=>!c.aqua||estado.lotes.includes('Q1')||estado.teste).forEach(([id,c])=>mk(id,c.icoImg?`<img src="${c.icoImg}" alt="">`:c.ico,c.nome,Math.round(c.custo*(estado.comprados.sementes?0.9:1))+' 🪙'));
+  Object.entries(CULTURAS).filter(([id,c])=>!c.aqua||estado.lotes.includes('Q1')||estado.teste).forEach(([id,c])=>mk(id,c.icoImg?`<img src="${c.icoImg}" alt="">`:c.ico,c.nome,Math.round(c.custo*(estado.comprados.sementes?0.9:1))+' 🪙<br>⏳ '+fmtCurto(tCult(id))));
   mk('regar','💧','Regar');
   mk('adubo','🌱','Adubar',(estado.estoque.adubo||0)+' un');
   const col=document.createElement('button');col.className='tool';
@@ -856,10 +892,13 @@ function abrirOrganizar(){
   modalAtual='organizar';
   abrirModal('✥ Organizar a fazenda','<p><b>Este botão não apaga o seu progresso.</b> Moedas, nível, lotes, plantações e animais ficam como estão. Aqui você só muda a <b>posição</b> dos animais e das construções.</p>'+
     '<button class="grande" id="bMover">'+(estado.modoMover?'✅ Desligar modo mover':'✥ Ligar modo mover (casas, prédios, árvores, animais)')+'</button>'+
+    '<button class="grande" id="bAula" style="background:#7a5cc8">'+(estado.aula?'✅ Modo aula LIGADO: tempos 120× mais rápidos':'⏱️ Ligar modo aula (tempos 120× mais rápidos)')+'</button>'+
+    '<p style="font-size:12px;color:#7a4a10;margin:-4px 0 8px">Tempo real: culturas levam de 1 hora a 3 dias. No modo aula, de 30 segundos a 36 minutos. Vale só para o que você plantar depois de ligar.</p>'+
     '<button class="grande" id="bRest" style="background:#c9a36a">↺ Voltar itens aos lugares originais</button>'+
     '<button class="grande" id="bGal" style="background:#5aa8e8">🖼️ Ver fazendas no nível máximo</button>');
   $('bMover').onclick=()=>{estado.modoMover=!estado.modoMover;document.body.classList.toggle('mover',estado.modoMover);salvar();fecharModal();mostrar(estado.modoMover?'✥ Modo mover LIGADO: arraste os itens':'✥ Modo mover desligado');};
   $('bGal').onclick=()=>abrirGaleria(0);
+  $('bAula').onclick=()=>{estado.aula=!estado.aula;salvar();abrirOrganizar();mostrar(estado.aula?'⏱️ Modo aula ligado: novas plantações crescem 120× mais rápido.':'⏱️ Tempo real: as próximas plantações levam horas ou dias.');};
   $('bRest').onclick=()=>{
     abrirModal('⚠️ Voltar itens aos lugares originais?','<p>Os animais e as construções <b>voltam para as posições de fábrica</b> e você perde a arrumação que fez.</p><p style="margin-top:6px">Seu progresso <b>não</b> é apagado.</p><button class="grande" id="bSim" style="background:#e0603a">Sim, voltar aos lugares originais</button><button class="grande" id="bNao">Cancelar</button>');
     $('bNao').onclick=abrirOrganizar;
@@ -872,8 +911,8 @@ setInterval(()=>{canteiros.forEach(c=>{if(c.estado==='crescendo'&&Date.now()>=c.
 
 /* ================= NOVO: produtos, estoque, mercado, loja, fábricas, banco, escola ================= */
 const PROD={
-  trigo:{n:'Trigo',i:'🌾',v:28},cenoura:{n:'Cenoura',i:'🥕',v:42},flores:{n:'Flores',i:'🌸',v:36},milho:{n:'Milho',i:'🌽',v:60},
-  morango:{n:'Morango',i:'🍓',v:78},maracuja:{n:'Maracujá',i:'🍈',v:135},abobora:{n:'Abóbora',i:'🎃',v:100},lavanda:{n:'Lavanda',i:'💜',v:115},peixe:{n:'Peixe (tilápia)',i:'🐟',v:52},alface:{n:'Alface',i:'🥬',v:48},couve:{n:'Couve',i:'🥦',v:62},tomate:{n:'Tomate',i:'🍅',v:90},
+  trigo:{n:'Trigo',i:'🌾',v:30},cenoura:{n:'Cenoura',i:'🥕',v:62},flores:{n:'Flores',i:'🌸',v:42},milho:{n:'Milho',i:'🌽',v:100},
+  morango:{n:'Morango',i:'🍓',v:150},maracuja:{n:'Maracujá',i:'🍈',v:450},abobora:{n:'Abóbora',i:'🎃',v:260},lavanda:{n:'Lavanda',i:'💜',v:700},peixe:{n:'Peixe (tilápia)',i:'🐟',v:52},alface:{n:'Alface',i:'🥬',v:48},couve:{n:'Couve',i:'🥦',v:62},tomate:{n:'Tomate',i:'🍅',v:90},
   leite:{n:'Leite',i:'🥛',v:30},ovo:{n:'Ovos',i:'🥚',v:16},mel:{n:'Mel',i:'🍯',v:50},laranja:{n:'Laranja',i:'🍊',v:22},coco:{n:'Coco',i:'🥥',v:28},
   la:{n:'Lã',i:'🧶',v:40},leiteCabra:{n:'Leite de cabra',i:'🐐',v:36},adubo:{n:'Adubo',i:'🌱',v:24},fruta:{n:'Frutas',i:'🍑',v:26},maca:{n:'Maçã',i:'🍎',v:32},
   farinha:{n:'Farinha',i:'🥣',v:110},fuba:{n:'Fubá',i:'🌽',v:240},pao:{n:'Pão',i:'🥖',v:85},bolo:{n:'Bolo',i:'🍰',v:260},queijo:{n:'Queijo',i:'🧀',v:135},manteiga:{n:'Manteiga',i:'🧈',v:90}
@@ -1195,7 +1234,7 @@ function abrirExtrato(aba){
 }
 
 /* ---------- empréstimo ---------- */
-const EMP={np:5,jur:.20,prazo:240000,multa:.05};
+const EMP={np:5,jur:.20,prazo:43200000,multa:.05}; // cada parcela vence em 12 h
 function limEmp(){return 100+150*estado.nivel;}
 function empParc(e){return Math.max(1,Math.ceil(e.restante/Math.max(1,e.np-e.pagas)));}
 function checarEmp(){
@@ -1235,13 +1274,13 @@ function quitarEmp(){
 }
 
 /* ---------- seguro ---------- */
-const SEG_MIN=20;
+const SEG_MIN=1440; // seguro dura 24 h
 function custoSeg(){return 40+10*estado.nivel;}
 function segAtivo(E){E=E||eu_();return (E.seg||0)>Date.now();}
 function comprarSeg(){
   const c=custoSeg();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o seguro custa '+c+'.');return;}
   estado.moedas-=c;ex('seguro',c);estado.seg=Math.max(estado.seg||0,Date.now())+SEG_MIN*60000;somMoeda();salvar();atualizarTopo();
-  mostrar('🛡️ Seguro ativo por mais '+SEG_MIN+' minutos.');abrirBanco('seg');
+  mostrar('🛡️ Seguro ativo por mais '+fmtLongo(SEG_MIN*60)+'.');abrirBanco('seg');
 }
 
 /* ---------- meta de poupança ---------- */
@@ -1323,7 +1362,7 @@ function abrirBanco(aba){
       h+='<table class="tab"><tr><td>💳 Falta pagar</td><td><b>'+Math.round(e.restante).toLocaleString('pt-BR')+' 🪙</b></td></tr>'+
         '<tr><td>📆 Parcelas pagas</td><td>'+e.pagas+' de '+e.np+'</td></tr>'+
         '<tr><td>🧾 Próxima parcela</td><td><b>'+p.toLocaleString('pt-BR')+' 🪙</b></td></tr>'+
-        '<tr><td>⏰ Vencimento</td><td>'+(e.atraso?'<b style="color:#b22">ATRASADA</b>':'em '+fmt(Math.max(0,r)))+'</td></tr>'+
+        '<tr><td>⏰ Vencimento</td><td>'+(e.atraso?'<b style="color:#b22">ATRASADA</b>':'em '+fmtLongo(Math.max(0,r)))+'</td></tr>'+
         (mu?'<tr><td>⚠️ Multa por atraso</td><td style="color:#b22"><b>'+mu+' 🪙</b></td></tr>':'')+'</table>'+
         '<button class="grande" id="bPar">💳 Pagar parcela ('+pagarTot.toLocaleString('pt-BR')+' 🪙)</button>'+
         '<button class="grande" id="bQuit" style="background:#5aa8e8">🏁 Quitar tudo agora ('+q.toLocaleString('pt-BR')+' 🪙)</button>'+
@@ -1332,8 +1371,8 @@ function abrirBanco(aba){
   }else{
     const at=segAtivo(estado),r=Math.ceil(((estado.seg||0)-Date.now())/1000);
     h+='<div style="text-align:center;font-size:48px">🛡️</div><p style="font-size:13px;margin:6px 0">💡 <b>Seguro rural:</b> você paga um valor pequeno agora e, se acontecer um <b>imprevisto</b> (praga, chuva forte, ferramenta quebrada), quem paga o prejuízo é o seguro.</p>'+
-      '<p>Proteção: '+(at?'<b style="color:#1e7a24">ativa por mais '+fmt(Math.max(0,r))+'</b>':'<b style="color:#b22">desligada</b>')+'</p>'+
-      '<button class="grande" id="bSeg">🛡️ '+(at?'Renovar':'Contratar')+' por '+SEG_MIN+' minutos ('+custoSeg()+' 🪙)</button>'+
+      '<p>Proteção: '+(at?'<b style="color:#1e7a24">ativa por mais '+fmtLongo(Math.max(0,r))+'</b>':'<b style="color:#b22">desligada</b>')+'</p>'+
+      '<button class="grande" id="bSeg">🛡️ '+(at?'Renovar':'Contratar')+' por '+fmtLongo(SEG_MIN*60)+' ('+custoSeg()+' 🪙)</button>'+
       '<p style="font-size:12px;margin-top:8px;color:#7a4a10">⚡ Imprevistos aparecem de vez em quando a partir do nível 3. Com <b>seguro</b> ou com <b>reserva na poupança</b>, você passa por eles sem sustos.</p>';
   }
   abrirModal('🏦 Banco Rural',h);
@@ -1359,7 +1398,7 @@ function abrirBanco(aba){
 
 
 /* ================= EQUIPE: ajudante por empreitada e capataz com salário ================= */
-const EMP_PCT=.15,EMP_PCT_REP=.20,CAP_SEG=600;
+const EMP_PCT=.15,EMP_PCT_REP=.20,CAP_SEG=28800;
 function salCap(){return 150+30*estado.nivel;}
 function empreitadaColher(L,replantar){
   const lista=canteiros.filter(c=>c.lote===L&&c.estado==='pronto');
@@ -1386,7 +1425,7 @@ function contratarCapataz(){
   const agora=Date.now(),k=estado.capataz;
   if(k&&k.fimTs>agora){k.fimTs+=CAP_SEG*1000;}
   else estado.capataz={fimTs:agora+CAP_SEG*1000,ult:agora,col:0};
-  somMoeda();salvar();atualizarTopo();mostrar('👷 Capataz contratado por mais '+(CAP_SEG/60)+' minutos.');abrirEquipe();
+  somMoeda();salvar();atualizarTopo();mostrar('👷 Capataz contratado por mais '+fmtLongo(CAP_SEG)+'.');abrirEquipe();
 }
 /* ações ao vivo: a cada 3 s ele faz até 4 serviços (colher+replantar, regar ou plantar vazio) */
 function capatazAcoes(max){
@@ -1438,7 +1477,7 @@ function capatazOffline(dt){
       const cs0=custoSemente(cid);if(estado.moedas<cs0)continue;
       estado.moedas-=cs0;ex('plantio',cs0);gasto+=cs0;pl++;novo=true;primeira=null;
     }
-    const cult=CULTURAS[cid],ciclo=Math.max(6,cult.tempo*(estado.comprados.trator?0.85:1)*(cult.aqua?0.7:0.3575)),acoes=cult.aqua?1:3;
+    const cult=CULTURAS[cid],ciclo=Math.max(6,tCult(cid)*(estado.comprados.trator?0.85:1)*(cult.aqua?0.7:0.3575)),acoes=cult.aqua?1:3;
     if(primeira===null)primeira=ciclo;
     let n=primeira<=dt?1+Math.floor((dt-primeira)/ciclo):0;
     n=Math.min(n,Math.floor(orc/acoes));
@@ -1478,8 +1517,8 @@ function abrirEquipe(){
   modalAtual='equipe';
   const k=estado.capataz,sal=salCap();
   let h='<h3 style="margin-top:0">👷 Capataz <small>(salário por tempo)</small></h3>'+
-    '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: planta o que está vazio, rega, colhe e replanta sozinho. Ele trabalha mesmo com o jogo fechado: quando você voltar, o serviço do período já está feito. Você paga o <b>salário adiantado</b> por '+(CAP_SEG/60)+' minutos (o relógio corre sem parar).</p>'+
-    (k?'<p>✅ Trabalhando: restam <b>'+fmt(restamCap(k))+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros</p>':'')+'<p style="font-size:13px">🌱 Ele planta os canteiros vazios com a última semente que você escolheu: <b>'+CULTURAS[culCap()].nome+'</b>.</p>'+
+    '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: planta o que está vazio, rega, colhe e replanta sozinho. Ele trabalha mesmo com o jogo fechado: quando você voltar, o serviço do período já está feito. Você paga o <b>salário adiantado</b> por '+fmtLongo(CAP_SEG)+' (o relógio corre sem parar).</p>'+
+    (k?'<p>✅ Trabalhando: restam <b>'+fmtLongo(restamCap(k))+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros</p>':'')+'<p style="font-size:13px">🌱 Ele planta os canteiros vazios com a última semente que você escolheu: <b>'+CULTURAS[culCap()].nome+'</b>.</p>'+
     '<button class="grande" id="bCap" style="margin-top:6px">👷 '+(k?'Renovar':'Contratar')+' capataz ('+sal.toLocaleString('pt-BR')+' 🪙)</button>'+
     '<h3>🧑‍🌾 Ajudante <small>(empreitada)</small></h3>'+
     '<p style="font-size:13px">Paga só pelo serviço combinado. O valor é <b>descontado da colheita</b>: o ajudante fica com '+Math.round(EMP_PCT*100)+'% do que colher (ou '+Math.round(EMP_PCT_REP*100)+'% se também <b>replantar</b> o lote, e as sementes saem do seu bolso).</p>';

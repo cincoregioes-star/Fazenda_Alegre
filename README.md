@@ -67,3 +67,17 @@ Toque no seu nome no canto superior esquerdo (ou na placa grande da fazenda) par
 
 ## 🎨 Créditos
 Arte 3D gerada com Flow. Fonte Dancing Script (licença SIL OFL). Jogo e projeto: Prof. Carlos Tavares, Beberibe (CE).
+
+
+## ⏳ Tempo de cultivo (tempo real)
+
+| Cultura | Tempo | | Cultura | Tempo |
+|---|---|---|---|---|
+| Trigo | 1 h | | Abóbora | 1 dia |
+| Flores | 2 h | | Tomate (aquaponia) | 1 dia |
+| Alface (aquaponia) | 2 h | | Maracujá | 2 dias |
+| Cenoura | 3 h | | Lavanda | 3 dias |
+| Milho | 6 h | | Couve (aquaponia) | 8 h |
+| Morango | 12 h | | | |
+
+Regar encurta o tempo. Ao passar o mouse ou tocar num canteiro, o jogo mostra por 3 segundos o nome da cultura, a fase e quanto falta para colher. Em **⚙️ → Organizar a fazenda** há o **modo aula** (tempos 120× mais rápidos, de 30 s a 36 min) para uso em sala.
