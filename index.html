@@ -26,12 +26,14 @@ body.visita .item .rotulo{display:none!important}
 .demoAviso{background:#e8f4ff;border:2px solid #7ab8e8;border-radius:12px;padding:6px 10px;font-size:12px;margin:6px 0;color:#1a4a70}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:Arial,sans-serif;user-select:none}
-#topo{position:fixed;top:10px;left:10px;right:10px;display:flex;gap:8px;align-items:center;z-index:20;flex-wrap:wrap}
+#topo{position:fixed;top:10px;left:66px;right:66px;display:flex;gap:8px;align-items:center;z-index:25;flex-wrap:wrap}
 .pill{background:#ffe9a8;border:3px solid #b96a1e;border-radius:30px;padding:6px 14px;font-weight:900;color:#6b3a00;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 #8a4d12}
 #nivelWrap{background:#ff9d22;color:#fff;min-width:150px}
 #barra{flex:1;height:10px;background:#fff;border-radius:10px;overflow:hidden;margin-left:6px}
 #barraFill{height:100%;width:20%;background:#58d947;transition:.3s}
-#botoesTopo{margin-left:auto;display:flex;gap:8px}
+#botoesTopo{position:fixed;right:10px;top:64px;z-index:26;display:none;flex-direction:column;gap:6px;padding:8px;background:#fff3cf;border:3px solid #b96a1e;border-radius:16px;box-shadow:0 4px 0 #8a4d12;max-height:calc(100vh - 80px);overflow-y:auto}
+#botoesTopo .btnTopo{width:100%;min-width:200px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:0 12px;font-size:22px}
+#botoesTopo .btnTopo::after{content:attr(title);font-size:14px;font-weight:900;color:#6b3a00}
 .btnTopo{width:44px;height:44px;border-radius:50%;background:#ffe9a8;border:3px solid #b96a1e;font-size:20px;cursor:pointer;box-shadow:0 3px 0 #8a4d12;border-width:3px;border-style:solid;border-color:#b96a1e}
 #btnExpandir{background:#ffb020;border:3px solid #8a4d12;border-radius:30px;padding:8px 18px;font-weight:900;color:#6b3a00;cursor:pointer;box-shadow:0 3px 0 #8a4d12}
 #palco{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:linear-gradient(#8fd0f2,#d9f1fb 70%,#eef9ff)}
@@ -104,11 +106,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 #condutor img{height:120px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 #condutor .b{background:#fff8dc;color:#5a2e00;border:3px solid #8a4d12;border-radius:16px;padding:8px 12px;font-weight:900;max-width:210px;line-height:1.25;margin-bottom:46px;font-size:14px}
 
-#menuEsq{position:fixed;left:10px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;gap:8px}
-.mbtn{width:68px;border:3px solid #6e3a08;background:#ffe9a8;border-radius:14px;padding:5px 2px;text-align:center;font-weight:900;color:#6b3a00;cursor:pointer;font-size:11px;box-shadow:0 3px 0 #8a4d12;position:relative}
+#menuEsq{position:fixed;left:10px;top:64px;z-index:26;display:none;flex-direction:column;gap:6px;padding:8px;background:#fff3cf;border:3px solid #b96a1e;border-radius:16px;box-shadow:0 4px 0 #8a4d12;max-height:calc(100vh - 80px);overflow-y:auto}
+#menuEsq.aberto{display:flex}
+#botoesTopo.aberto{display:flex}
+.gear{position:fixed;top:10px;width:46px;height:46px;border-radius:50%;background:#ffe9a8;border:3px solid #b96a1e;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 3px 0 #8a4d12;z-index:21;padding:0}
+.gear:active{transform:scale(.94)}
+#gearEsq{left:10px}#gearDir{right:10px}
+.gear .dot2{position:absolute;top:-6px;right:-6px;background:#e62e2e;color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:12px;line-height:16px;border:2px solid #fff;font-weight:900}
+body.visita #gearEsq{display:none!important}
+.mbtn{display:flex;align-items:center;gap:10px;width:100%;min-width:190px;border:3px solid #6e3a08;background:#ffe9a8;border-radius:14px;padding:5px 12px;text-align:left;font-weight:900;color:#6b3a00;cursor:pointer;font-size:15px;box-shadow:0 3px 0 #8a4d12;position:relative}
 .mbtn:active{transform:scale(.95)}
-.mbtn img{height:34px;display:block;margin:0 auto 2px}
-.mbtn .ei{font-size:26px;display:block;line-height:34px}
+.mbtn img{height:32px;display:block;margin:0}
+.mbtn .ei{font-size:26px;display:block;line-height:32px;width:32px;text-align:center}
 .mbtn.lk{filter:grayscale(.8);opacity:.75}
 .mbtn .dot{position:absolute;top:-8px;right:-8px;background:#e62e2e;color:#fff;border-radius:50%;min-width:22px;height:22px;font-size:12px;line-height:18px;border:2px solid #fff}
 #modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff8dc;border:4px solid #8a4d12;border-radius:20px;z-index:45;width:min(680px,94vw);max-height:84vh;display:none;color:#5a2e00;overflow:hidden}
@@ -143,7 +152,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .pill.bate{animation:bate .28s ease-out}
 @keyframes bate{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
 .ponto.vazia img{opacity:.88}
-@media (max-height:660px){.mbtn{width:56px;padding:3px 1px;font-size:9px}.mbtn img{height:22px}.mbtn .ei{font-size:19px;line-height:22px}#menuEsq{gap:5px}}
+@media (max-height:660px){.mbtn{padding:3px 10px;font-size:14px}.mbtn img{height:26px}.mbtn .ei{font-size:21px;line-height:26px}#menuEsq,#botoesTopo{gap:4px}#botoesTopo .btnTopo{height:38px}}
 </style>
 </head>
 <body>
@@ -167,9 +176,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
   <div id="botoesTopo">
     <button class="btnTopo" id="btnAmigos" title="Amigos">👥</button>
     <button class="btnTopo" id="btnDiarias" title="Missões do dia">📅</button>
-    <button class="btnTopo" id="btnExtrato" title="Extrato: entradas e saídas">📊</button>
-    <button class="btnTopo" id="btnMissoes" title="Missões e regras">🏆</button>
-    <button class="btnTopo" id="btnVol" title="Volumes">🎚️</button>
+    <button class="btnTopo" id="btnExtrato" title="Extrato">📊</button>
+    <button class="btnTopo" id="btnMissoes" title="Metas e regras">🏆</button>
+    <button class="btnTopo" id="btnVol" title="Volume">🎚️</button>
     <button class="btnTopo" id="btnSom" title="Som">🔊</button>
     <button class="btnTopo" id="btnReset" title="Organizar a fazenda">↺</button>
   </div>
@@ -210,6 +219,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 
 <div id="condutor"><img src="img-condutor.webp" alt=""><div class="b" id="condutorTxt"></div></div>
 
+<button class="gear" id="gearEsq" title="Menu do jogo" aria-label="Menu do jogo">⚙️</button>
+<button class="gear" id="gearDir" title="Menu da conta" aria-label="Menu da conta">⚙️</button>
 <div id="menuEsq"></div>
 <div id="painelVol"><div>🎚️ Volumes</div><label><span>🎵 Música</span><input type="range" min="0" max="100" data-v="musica"></label><label><span>🔔 Efeitos</span><input type="range" min="0" max="100" data-v="efeitos"></label><label><span>🌿 Ambiente</span><input type="range" min="0" max="100" data-v="ambiente"></label><small class="fx">Ambiente = sino e apito do trem</small></div>
 <div id="modal"><div class="mhead"><h2 id="mtit"></h2><button id="mfechar">✖</button></div><div id="mbody"></div></div>
@@ -795,7 +806,7 @@ function abrirOrganizar(){
   };
 }
 $('btnReset').onclick=()=>{somClique();abrirOrganizar();};
-$('btnJogar').onclick=()=>{if(!aceitarNomeIntro())return;iniciarSocial();desbloquearAudio();$('intro').style.display='none';setTimeout(()=>{somClique();tocarMusica();avisarFaltando();},300);setTimeout(()=>mostrar('🌾 Plante trigo, colha e venda no mercado 🏪 (botão à esquerda)!'),900);};
+$('btnJogar').onclick=()=>{if(!aceitarNomeIntro())return;iniciarSocial();desbloquearAudio();$('intro').style.display='none';setTimeout(()=>{somClique();tocarMusica();avisarFaltando();},300);setTimeout(()=>mostrar('🌾 Plante trigo, colha e venda no mercado 🏪 (⚙️ à esquerda → Mercado)!'),900);};
 setInterval(()=>{canteiros.forEach(c=>{if(c.estado==='crescendo'&&Date.now()>=c.fim){c.estado='pronto';desenharCanteiro(c);mostrar('✨ '+CULTURAS[c.cultura].nome+' pronto!');}else if(c.estado==='crescendo')desenharCanteiro(c);});},1000);
 
 /* ================= NOVO: produtos, estoque, mercado, loja, fábricas, banco, escola ================= */
@@ -1472,7 +1483,7 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
-  try{checarEmp();checarMeta();checarEvento();}catch(e){}
+  try{checarEmp();checarMeta();checarEvento();atualizarGear();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
@@ -1954,6 +1965,18 @@ function pontoBtn(id,n){const b=$(id);if(!b)return;let d=b.querySelector('.dot2'
 function atualizarDots(){if(VITRINE||!eu_().diaria)return;pontoBtn('btnDiarias',pendentesDia());}
 $('btnDiarias').onclick=()=>{somClique();abrirDiarias();};
 $('btnAmigos').onclick=()=>{somClique();abrirAmigos();};
+/* ---- dois botões ⚙️, um em cada canto, abrem os menus ---- */
+function fecharMenus(){$('menuEsq').classList.remove('aberto');$('botoesTopo').classList.remove('aberto');}
+function alternarMenu(id){const el=$(id),ab=el.classList.contains('aberto');fecharMenus();if(!ab){el.classList.add('aberto');somClique();}}
+$('gearEsq').onclick=()=>alternarMenu('menuEsq');
+$('gearDir').onclick=()=>alternarMenu('botoesTopo');
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#menuEsq,#botoesTopo,.gear'))fecharMenus();},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fecharMenus();});
+['menuEsq','botoesTopo'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.closest('button,.mbtn'))setTimeout(fecharMenus,0);}));
+function atualizarGear(){
+  const soma=q=>[...document.querySelectorAll(q)].reduce((t,d)=>t+(Number(d.textContent)||0),0);
+  pontoBtn('gearEsq',soma('#menuEsq .dot'));pontoBtn('gearDir',soma('#botoesTopo .dot2'));
+}
 $('btnExtrato').onclick=()=>{somClique();if(VISITA){mostrar('👀 Volte para a sua fazenda para ver o extrato.');return;}abrirExtrato();};
 
 /* ---------- amigos: servidor (Supabase) ou modo demonstração ---------- */
