@@ -1512,7 +1512,7 @@ function balconistaVende(){
   const cheio=totalEstoque()>=capEstoque()*0.8;let tot=0;
   Object.keys(estado.estoque).forEach(id=>{
     if(!PROD[id])return;
-    const q=(estado.estoque[id]||0)-(cheio?0:RESERVA_BAL);if(q<=0)return;
+    const q=(estado.estoque[id]||0)-((cheio||!estado.balReserva)?0:RESERVA_BAL);if(q<=0)return;
     const v=Math.round(q*precoVenda(id)*1.05);
     estado.estoque[id]-=q;estado.moedas+=v;ex('venda',v);estado.stats.vendido+=v;tot+=v;
   });
@@ -1664,8 +1664,9 @@ function abrirEquipe(){
     (k?'<p>✅ Trabalhando: restam <b>'+fmtLongo(restamCap(k))+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros'+(k.vend?' • vendeu <b>'+k.vend.toLocaleString('pt-BR')+' 🪙</b>':'')+'</p>':'')+'<p style="font-size:13px">📦 Se o celeiro encher, ele <b>vende o excedente na hora</b> (você recebe 90% do preço).<br>🌱 Ele planta os canteiros vazios com a última semente que você escolheu: <b>'+CULTURAS[culCap()].nome+'</b>.</p>'+
     '<button class="grande" id="bCap" style="margin-top:6px">👷 '+(k?'Renovar':'Contratar')+' capataz ('+sal.toLocaleString('pt-BR')+' 🪙)</button>'+
     '<h3>🧑‍💼 Balconista <small>(atende o mercado)</small></h3>'+
-    '<p style="font-size:13px">Vende o que está no celeiro <b>sozinho</b>, com <b>+5% de bônus</b> no preço. Guarda '+RESERVA_BAL+' de cada produto para suas fábricas e pedidos, e vende tudo se o celeiro passar de 80%. Funciona também com o jogo fechado: quando você voltar, o que estava parado já foi vendido. Salário adiantado por '+fmtLongo(BAL_SEG)+'.</p>'+
+    '<p style="font-size:13px">Vende <b>tudo</b> o que está no celeiro, sozinho, a cada 10 segundos, com <b>+5% de bônus</b> no preço. Se preferir guardar '+RESERVA_BAL+' de cada produto para suas fábricas e pedidos, ligue a opção abaixo. Funciona também com o jogo fechado: quando você voltar, o que estava parado já foi vendido. Salário adiantado por '+fmtLongo(BAL_SEG)+'.</p>'+
     (balAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.balcao.fimTs-Date.now())/1000))+'</b> • já vendeu <b>'+(estado.balcao.vend||0).toLocaleString('pt-BR')+' 🪙</b></p>':'')+
+    '<label style="display:block;margin:6px 0;font-size:13px"><input type="checkbox" id="ckRes" '+(estado.balReserva?'checked':'')+'> Guardar '+RESERVA_BAL+' de cada produto (para fábricas e pedidos)</label>'+
     '<button class="grande" id="bBal" style="margin-top:6px">🧑‍💼 '+(balAtivo()?'Renovar':'Contratar')+' balconista ('+salBal().toLocaleString('pt-BR')+' 🪙)</button>'+
     '<h3>🧑‍🔧 Tratador <small>(animais e fábricas)</small></h3>'+
     '<p style="font-size:13px">Recolhe sozinho os produtos dos <b>animais, árvores e colmeias</b> e as receitas prontas das <b>fábricas</b> e guarda no celeiro, mesmo com o jogo fechado (até 30 rodadas por item). Ele <b>não</b> inicia receitas novas nas fábricas: isso continua sendo com você. Salário adiantado por '+fmtLongo(TRA_SEG)+'.</p>'+
@@ -1687,7 +1688,7 @@ function abrirEquipe(){
   abrirModal('👷 Equipe da fazenda',h);
   const B=$('mbody');
   const bc=$('bCap');if(bc)bc.onclick=contratarCapataz;
-  $('bBal').onclick=()=>contratar('bal');$('bTra').onclick=()=>contratar('trat');$('bArm').onclick=()=>contratar('arm');
+  $('ckRes').onchange=e=>{estado.balReserva=e.target.checked;salvar();};$('bBal').onclick=()=>contratar('bal');$('bTra').onclick=()=>contratar('trat');$('bArm').onclick=()=>contratar('arm');
   B.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>empreitadaColher(LOTES.find(L=>L.id===b.dataset.col),b.dataset.rep==='1'));
 }
 
