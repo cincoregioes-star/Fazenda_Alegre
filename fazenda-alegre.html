@@ -2353,7 +2353,7 @@ async function abrirAmigos(){
     const L=await Soc.listar();if(modalAtual!=='amigos')return;
     const cb=document.querySelector('.codigoBox');if(cb&&eu_().social.codigo)cb.textContent=eu_().social.codigo;
     const box=$('listaAmigos');if(!box)return;
-    box.innerHTML=!L.length?'<p style="margin:8px 0">Você ainda não tem amigos. Toque em <b>Convidar amigos</b>!</p>':L.map(a=>'<div class="amigoLinha"><div><b>'+String(a.nome).replace(/</g,'&lt;')+'</b><small>Nível '+(a.nivel||1)+(d.visitados.includes(a.id)?' • ✔ visitado hoje':'')+'</small></div><button class="btnMini" data-v="'+a.id+'">Visitar</button></div>').join('');
+    box.innerHTML=!L.length?'<p style="margin:8px 0">Você ainda não tem amigos. Toque em <b>Convidar amigos</b>!</p>':L.map(a=>'<div class="amigoLinha"><div><b>'+String(a.nome).replace(/</g,'&lt;')+'</b>'+(a.codigo?' <span style="font-size:.8em;opacity:.8">#'+String(a.codigo).replace(/[^A-Za-z0-9]/g,'')+'</span>':'')+'<small>Nível '+(a.nivel||1)+(d.visitados.includes(a.id)?' • ✔ visitado hoje':'')+'</small></div><button class="btnMini" data-v="'+a.id+'">Visitar</button></div>').join('');
     box.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>visitar(L.find(x=>x.id===b.dataset.v)));
   }catch(e){const box=$('listaAmigos');if(box)box.innerHTML='<p style="margin:8px 0">📡 Não consegui falar com o servidor agora.</p>';}
 }

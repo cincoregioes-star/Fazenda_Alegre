@@ -103,7 +103,7 @@ create or replace function public.listar_amigos(p_id uuid, p_segredo text) retur
 language plpgsql security definer set search_path = public as $$
 begin
   if not _ok(p_id, p_segredo) then return '[]'::jsonb; end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id', j.id, 'nome', j.nome, 'nivel', j.nivel) order by j.nome)
+  return coalesce((select jsonb_agg(jsonb_build_object('id', j.id, 'nome', j.nome, 'nivel', j.nivel, 'codigo', j.codigo) order by j.nome)
                    from amizades z join jogadores j on j.id = z.b where z.a = p_id), '[]'::jsonb);
 end $$;
 
