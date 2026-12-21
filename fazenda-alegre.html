@@ -1685,7 +1685,7 @@ $('btnDiarias').onclick=()=>{somClique();abrirDiarias();};
 $('btnAmigos').onclick=()=>{somClique();abrirAmigos();};
 
 /* ---------- amigos: servidor (Supabase) ou modo demonstração ---------- */
-const SUPA={url:'',key:''}; // ← preencher depois de criar o projeto Supabase (veja supabase/LEIAME.md)
+const SUPA={url:'https://mnjjzngkgboxjebvwxxg.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1uamp6bmdrZ2JveGplYnZ3eHhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4NjE5OTQsImV4cCI6MjExMzQzNzk5NH0.bY90lJUKzg3ka8kD3pk47Wl1IBqwwR7MJTp0mvB8Epg'}; // ← preencher depois de criar o projeto Supabase (veja supabase/LEIAME.md)
 const ONLINE=!!(SUPA.url&&SUPA.key);
 async function rpc(fn,args){
   const r=await fetch(SUPA.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});

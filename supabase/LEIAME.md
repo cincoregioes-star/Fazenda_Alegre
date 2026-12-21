@@ -1,5 +1,7 @@
 # Servidor de amigos (Supabase)
 
+**Já ligado:** o jogo aponta para o projeto `fazenda-financeira` (Supabase, região São Paulo), com o `schema.sql` aplicado. Os passos abaixo valem se você quiser criar outro projeto.
+
 O jogo funciona sozinho, sem servidor. Em **modo demonstração** ele mostra 3 amigos de teste.
 Para ter amigos de verdade, ligue o jogo a um projeto Supabase:
 
