@@ -99,8 +99,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
 .pessoa{position:absolute;pointer-events:none;transform:translate(-50%,-100%);transition:opacity .25s}
-.pessoa img{height:58px;width:auto;display:block;animation:andar .5s ease-in-out infinite alternate;transform-origin:50% 100%}
-@keyframes andar{from{margin-top:0}to{margin-top:-3px}}
+.pessoa .flip{display:block}
+.pessoa img{height:58px;width:auto;display:block;animation:andar .46s ease-in-out infinite alternate;transform-origin:50% 100%}
+.pessoa.dois img{animation:none}
+@keyframes andar{0%{transform:rotate(-5deg) scaleY(.97)}50%{transform:rotate(0) scaleY(1.03) translateY(-3px)}100%{transform:rotate(5deg) scaleY(.97)}}
 .proibido{animation:tremer .3s 3;filter:drop-shadow(0 0 6px #e62e2e) !important}
 @keyframes tremer{0%,100%{transform:translate(-50%,-100%)}25%{transform:translate(calc(-50% - 6px),-100%)}75%{transform:translate(calc(-50% + 6px),-100%)}}
 .mover .obj[data-k]{pointer-events:auto;cursor:move;filter:drop-shadow(0 0 3px #ffd23a)}
@@ -649,28 +651,30 @@ function predioPortas(){
   });
   return r;
 }
-function caminhoPorRuas(c0,a,ct,b){
+/* as pessoas NUNCA atravessam nem andam junto à linha do trem: cada uma fica de um lado (oeste ou leste) */
+const LADOS=[{lo:2.5,hi:17.4,conec:3},{lo:22.6,hi:38,conec:37}];
+function caminhoPorRuas(c0,a,ct,b,lado){
   if(a===b)return [[ct,b]];
-  let melhor=CONEC.concat([COL_ESTRADA]).reduce((m,x)=>Math.abs(c0-x)+Math.abs(x-ct)<Math.abs(c0-m)+Math.abs(m-ct)?x:m,COL_ESTRADA);
-  /* a avenida da estação (col 19) e as ligações 3 e 37 só vão da rua 45 até a 54 */
-  return [[melhor,a],[melhor,b],[ct,b]];
+  const m=LADOS[lado].conec;
+  return [[m,a],[m,b],[ct,b]];
 }
 function novaGente(img){
-  const el=document.createElement('div');el.className='pessoa';
-  el.innerHTML='<img src="'+img+'" alt="" draggable="false">';
+  const el=document.createElement('div');el.className='pessoa'+(img.b?' dois':'');
+  el.innerHTML='<span class="flip"><img src="'+img.a+'" alt="" draggable="false"></span>';
   mundo.appendChild(el);
   const rua=RUAS_H[Math.floor(Math.random()*RUAS_H.length)];
-  const g={el,c:3+Math.random()*34,l:rua,rua,fila:[],est:'anda',t:0,pred:null,vel:0.9+Math.random()*0.5,dir:1};
+  const lado=Math.random()<0.5?0:1,L=LADOS[lado];
+  const g={el,lado,a:img.a,b:img.b,f:false,ft:0,c:L.lo+Math.random()*(L.hi-L.lo),l:rua,rua,fila:[],est:'anda',t:0,pred:null,vel:0.9+Math.random()*0.5,dir:1};
   _gente.push(g);escolherDestino(g);return g;
 }
 function escolherDestino(g){
-  const ps=predioPortas();
+  const L=LADOS[g.lado],ps=predioPortas().filter(x=>(x.c<COL_ESTRADA)===(g.lado===0));
   if(ps.length&&Math.random()<0.7){
     const pr=ps[Math.floor(Math.random()*ps.length)];
-    g.pred=pr;g.fila=caminhoPorRuas(g.c,g.rua,pr.c,pr.rua);
+    g.pred=pr;g.fila=caminhoPorRuas(g.c,g.rua,pr.c,pr.rua,g.lado);
   }else{
-    g.pred=null;const b=RUAS_H[Math.floor(Math.random()*RUAS_H.length)],ct=3+Math.random()*34;
-    g.fila=caminhoPorRuas(g.c,g.rua,ct,b);
+    g.pred=null;const b=RUAS_H[Math.floor(Math.random()*RUAS_H.length)],ct=L.lo+Math.random()*(L.hi-L.lo);
+    g.fila=caminhoPorRuas(g.c,g.rua,ct,b,g.lado);
   }
 }
 function posGente(g){
@@ -698,6 +702,7 @@ function passoGente(dt){
     if(d<=m){g.c=w[0];g.l=w[1];g.fila.shift();if(!g.fila.length&&g.est==='anda')g.rua=w[1];}
     else{g.c+=dc/d*m;g.l+=dl/d*m;}
     const sx=(dc-dl)>=0?1:-1;if(Math.abs(dc-dl)>0.01&&sx!==g.dir){g.dir=sx;g.el.firstChild.style.transform='scaleX('+sx+')';}
+    if(g.b){g.ft+=dt;if(g.ft>0.22){g.ft=0;g.f=!g.f;g.el.firstChild.firstChild.src=g.f?g.b:g.a;}}
     posGente(g);
   });
 }
@@ -705,7 +710,12 @@ function iniciarPessoas(){
   _gente.forEach(g=>g.el.remove());_gente=[];clearInterval(_genteTimer);
   if(VISITA)return;
   let n=PESSOAS_IMG.length;const ok=[];
-  PESSOAS_IMG.forEach(src=>{const im=new Image();im.onload=()=>{ok.push(src);if(--n===0)lancarGente(ok);};im.onerror=()=>{if(--n===0)lancarGente(ok);};im.src=src;});
+  PESSOAS_IMG.forEach(src=>{
+    const im=new Image(),fim=item=>{if(item)ok.push(item);if(--n===0)lancarGente(ok);};
+    im.onload=()=>{const b=src.replace('.webp','b.webp'),im2=new Image();
+      im2.onload=()=>fim({a:src,b});im2.onerror=()=>fim({a:src,b:null});im2.src=b;};
+    im.onerror=()=>fim(null);im.src=src;
+  });
 }
 function lancarGente(ok){
   if(!ok.length)return;
