@@ -260,7 +260,7 @@ const LOTES=[
  {id:'E2',c:33,l:1,w:5,h:10},
  {id:'E3',c:22,l:12,w:15,h:9,corte:[29,12,8,4]},
  {id:'F1',c:26,l:24,w:12,h:15},
- {id:'S1',c:2,l:24,w:10,h:10,lagoa:[5,27,4,4]},
+ {id:'S1',c:2,l:24,w:10,h:10},
  {id:'S1b',c:2,l:35,w:10,h:4},
  {id:'S2',c:13,l:24,w:5,h:6,diag:2},
  {id:'S3',c:13,l:32,w:5,h:6,diag:2},
@@ -580,20 +580,20 @@ function desenharDecoracoes(){
   LOTES.filter(L=>L.casa).forEach(L=>D('img-casa.webp',L.casa[0]+0.5,L.casa[1]+0.5,130,22));
   D('img-poco.webp',17,1,70,14);
   D('img-espantalho.webp',13,17,68,14);
-  // lagoa com jangada no lote da lagoa
-  D('img-lagoa.webp',6.5,28.5,300,40);
+  // lagoa com jangada (decoração, fora dos lotes)
+  D('img-lagoa.webp',28.5,43.3,300,40);
   // estação (sino) e trem estacionado
-  const est=addObj('img-estacao.webp',22.4,27.6,230,{dy:30,cls:'dec estacao',id:'estacao'});
+  const est=addObj('img-estacao.webp',24,27.6,230,{dy:30,cls:'dec estacao',id:'estacao'});
   // árvores nativas, carnaúbas, cajueiros, turbinas nas sobras do mapa
   [['img-carnauba.webp',39,6,62],['img-carnauba2.webp',39,13,56],['img-carnauba.webp',39,20,60],['img-carnauba2.webp',39,26,58],
    ['img-carnauba.webp',0,28,60],['img-carnauba2.webp',0,33,56],['img-carnauba.webp',0,38,62],
-   ['img-carnauba2.webp',18,39,58],['img-carnauba.webp',9,39,60],['img-carnauba2.webp',14,0,56],['img-carnauba.webp',20,0,60],
+   ['img-carnauba2.webp',18,39,58],['img-carnauba.webp',9,39,60],['img-carnauba2.webp',14,0,56],['img-carnauba.webp',23,0,60],
    ['img-caju.webp',0,3,90],['img-caju2.webp',0,7,86],['img-caju.webp',0,12,92],['img-caju2.webp',0,17,88],['img-caju.webp',38,22,86],['img-caju2.webp',39,31,84],
    ['img-turbina.webp',32.5,13.5,92],['img-turbina.webp',35.5,13.5,92],['img-turbina.webp',29.5,12.5,86],
    ['img-poco.webp',6,23,58],['img-caju2.webp',12,23,80],['img-carnauba.webp',30,22,54],
    ['img-carnauba.webp',0,41,60],['img-caju.webp',0,44,90],['img-carnauba2.webp',0,48,56],['img-caju2.webp',0,52,88],
    ['img-carnauba2.webp',39,41,58],['img-caju.webp',39,45,86],['img-carnauba.webp',39,49,60],['img-caju2.webp',39,53,84],
-   ['img-carnauba.webp',9,53.6,60],['img-carnauba2.webp',20.5,41,56],['img-caju.webp',18.3,41.4,80],['img-carnauba.webp',23,47,52],['img-caju2.webp',16.8,47.3,76]
+   ['img-carnauba.webp',9,53.6,60],['img-carnauba2.webp',23,41,56],['img-caju.webp',16,41.4,80],['img-carnauba.webp',23,47,52],['img-caju2.webp',16.8,47.3,76]
   ].forEach(([src,c,l,w])=>D(src,c,l,w,12));
   {const pv=document.createElement('div');pv.className='pvila dec';const q=isoXY(17.6,41.4);pv.style.left=q.x+'px';pv.style.top=(q.y+12)+'px';pv.style.zIndex=zDe(17,41)+1;
    pv.innerHTML='<img src="img-placa2.webp" style="height:100px" alt=""><div class="tx" style="top:36%;font-size:10px">VILA<br>FINANCEIRA<br>🏗️ Loja</div>';mundo.appendChild(pv);}
@@ -2039,8 +2039,8 @@ const FONTE_CURSIVA="'Dancing Script','Segoe Script','Brush Script MT','Lucida H
 function placaNome(){
   mundo.querySelectorAll('.placaNome').forEach(e=>e.remove());
   const nome=(estado.nome||'Jogador').trim()||'Jogador',pv=document.createElement('div');pv.className='pvila placaNome';
-  const q=isoXY(22.6,23.3);
-  pv.style.left=q.x+'px';pv.style.top=(q.y+12)+'px';pv.style.zIndex=zDe(22.6,23.3)+40;pv.style.pointerEvents='auto';pv.style.cursor='pointer';
+  const q=isoXY(24.8,23.3);
+  pv.style.left=q.x+'px';pv.style.top=(q.y+12)+'px';pv.style.zIndex=zDe(24.8,23.3)+40;pv.style.pointerEvents='auto';pv.style.cursor='pointer';
   const fs=Math.max(16,Math.min(34,Math.round(250/Math.max(6,nome.length))));
   pv.innerHTML='<img src="img-s-placa1.webp" style="height:330px" alt=""><div class="tx" style="left:46%;top:48%;transform:translate(-50%,-50%) rotate(9deg);width:190px;white-space:normal;font-family:'+FONTE_CURSIVA+';font-weight:700;font-style:italic;font-size:'+fs+'px;line-height:1.05;color:#4a2406;text-shadow:0 1px 0 rgba(255,235,190,.7)"><span style="font-size:11px;font-family:system-ui,sans-serif;font-style:normal;font-weight:900;letter-spacing:1px">FAZENDA DO(A)</span><br></span>'+'</div>';
   pv.querySelector('.tx').innerHTML='<span style="font-size:10px;font-family:system-ui,sans-serif;font-style:normal;font-weight:900;letter-spacing:1px">🌾 FAZENDA 🌾</span><br>'+nome.replace(/</g,'&lt;');
