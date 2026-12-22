@@ -96,6 +96,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 #intro .guia{display:flex;align-items:flex-end;gap:10px;margin-bottom:10px}
 #intro .guia img{height:190px;filter:drop-shadow(0 6px 6px rgba(0,0,0,.35))}
 #intro .balao{background:#fff8dc;color:#5a2e00;font-weight:900;border:3px solid #8a4d12;border-radius:18px;padding:10px 14px;max-width:260px;text-align:left;line-height:1.35;margin-bottom:40px}
+.slotMk img{opacity:.6;animation:slotP .9s ease-in-out infinite alternate}
+.slotMk::after{content:'';position:absolute;left:50%;top:88%;width:130px;height:66px;margin:-33px 0 0 -65px;border:4px dashed #fff;border-radius:50%;background:rgba(80,210,90,.4);box-shadow:0 0 14px rgba(40,160,50,.8);pointer-events:none}
+@keyframes slotP{from{opacity:.4}to{opacity:.8}}
+#barraColocar{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:80;background:#fff8dc;border:4px solid #8a4d12;border-radius:18px;padding:10px 16px;color:#5a2e00;font-weight:800;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4);max-width:92vw}
+#barraColocar button{margin-left:10px;background:#e8b04a;border:3px solid #8a4d12;border-radius:12px;font-weight:900;padding:4px 12px;cursor:pointer}
 .item img{display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .item.comimg{transform:translate(-50%,-88%)}
 .item.comimg .rotulo{top:-26px}
@@ -379,7 +384,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},pedEsp:[],espProx:{},doente:{},vacina:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},inv:[],pedEsp:[],espProx:{},doente:{},vacina:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:true,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -1330,9 +1335,13 @@ const FIXO_SLOT={
   arvore:['pet',8],colmeia:['pet',1],coelhos:['pet',3],ovelhas:['pet',0],trator:['pet',5],
   cachorro:['jardim',0],gato:['jardim',1],pavao:['jardim',2],carrinholeg:['jardim',3],balde:['jardim',4],cofre:['jardim',5],cavalo:['jardim',6]
 };
+if(!VISITA&&!estado.migSlots){CAT.forEach(x=>{const f=FIXO_SLOT[x.id];if(estado.comprados[x.id]&&f&&f[0]===x.slot)estado.slots[x.id]=f[1];});estado.migSlots=1;}
+estado.inv=(estado.inv||[]).filter(id=>!estado.comprados[id]&&CAT.some(c=>c.id===id));
+const PEC_IDS=['galpao','curralVaca','curralPorco','curralCarneiro'];
 function posPadrao(id){
   if(POS_PADRAO[id])return {...POS_PADRAO[id]};
   const x=CAT.find(c=>c.id===id);
+  if(x&&!PEC_IDS.includes(id)&&!VITRINE&&(!VISITA||estado.slotsV2)&&estado.slots[id]!=null){const s=SLOTS[x.slot][estado.slots[id]];if(s)return _p(s[0],s[1]);}
   if(x&&FIXO_SLOT[id]){const s=SLOTS[FIXO_SLOT[id][0]][FIXO_SLOT[id][1]];if(s)return _p(s[0],s[1]);}
   if(x&&estado.slots[id]!=null){const s=SLOTS[x.slot][estado.slots[id]];if(s)return _p(s[0],s[1]);}
   return _p(3+Math.random()*2,14+Math.random()*3);
@@ -1488,25 +1497,34 @@ function abrirMercado(){
 
 /* ---- loja ---- */
 function abrirLoja(){
+  const rolo=(modalAtual==='loja'&&$('modal').style.display==='block')?$('mbody').scrollTop:0;
   modalAtual='loja';
-  let h='<p>Moedas: <b>'+estado.moedas.toLocaleString('pt-BR')+'</b> • Joias: <b>'+estado.joias.toLocaleString('pt-BR')+'</b></p>';
+  let h='<button class="grande" id="bInv" style="margin-bottom:8px">📦 Abrir inventário ('+(estado.inv||[]).length+')</button><p>Moedas: <b>'+estado.moedas.toLocaleString('pt-BR')+'</b> • Joias: <b>'+estado.joias.toLocaleString('pt-BR')+'</b></p>';
   [['🐄 Animais e plantações','animal'],['🏭 Construções','predio'],['🚜 Máquinas agrícolas','maq'],['🌸 Decoração (+1% nas vendas cada)','decor']].forEach(([t,tp])=>{
     h+='<h3>'+t+'</h3><div class="grade">';
     CAT.filter(x=>x.tipo===tp).forEach(x=>{
-      const tem=estado.comprados[x.id],lock=estado.nivel<x.nivel&&!estado.teste;
+      const tem=estado.comprados[x.id],noInv=(estado.inv||[]).includes(x.id),lock=estado.nivel<x.nivel&&!estado.teste;
       h+='<div class="card'+(lock&&!tem?' lock':'')+'"><img src="'+x.img+'" alt=""><b>'+x.nome+'</b><small>'+x.desc+'</small>'+
-        (tem?'<span class="ok">✔ Comprado</span>':lock?'<span class="lk">🔒 Nível '+x.nivel+'</span>':'<button data-c="'+x.id+'">'+(x.moeda==='j'?'💎 ':'🪙 ')+x.custo.toLocaleString('pt-BR')+'</button>')+'</div>';
+        (tem?'<span class="ok">✔ Comprado</span>':noInv?'<span class="ok">📦 No inventário</span>':lock?'<span class="lk">🔒 Nível '+x.nivel+'</span>':'<button data-c="'+x.id+'">'+(x.moeda==='j'?'💎 ':'🪙 ')+x.custo.toLocaleString('pt-BR')+'</button>')+'</div>';
     });
     h+='</div>';
   });
-  abrirModal('🛒 Loja da Fazenda',h);
+  abrirModal('🛒 Loja da Fazenda',h);if(rolo)$('mbody').scrollTop=rolo;
+  $('bInv').onclick=()=>abrirInventario();
   $('mbody').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>comprarItem(b.dataset.c));
 }
 function comprarItem(id){
-  const x=CAT.find(c=>c.id===id);if(!x||estado.comprados[id])return;
+  const x=CAT.find(c=>c.id===id);if(!x||estado.comprados[id]||(estado.inv||[]).includes(id))return;
   if(estado.nivel<x.nivel&&!estado.teste){mostrar('🔒 Disponível no nível '+x.nivel);return;}
   if(x.moeda==='j'){if(estado.joias<x.custo){mostrar('💎 Joias insuficientes.');return;}estado.joias-=x.custo;}
   else{if(estado.moedas<x.custo){mostrar('🪙 Faltam moedas: '+x.nome+' custa '+x.custo.toLocaleString('pt-BR'));return;}estado.moedas-=x.custo;ex('compra',x.custo);}
+  if(!PEC_IDS.includes(id)){
+    estado.inv=estado.inv||[];estado.inv.push(id);estado.stats.compras++;
+    somMoeda();salvar();atualizarTopo();montarMenu();
+    if(modalAtual==='loja')abrirLoja();
+    mostrar('📦 '+x.nome+' foi para o inventário. Abra o inventário para escolher o local.');
+    return;
+  }
   const usados=Object.entries(estado.slots).filter(([k])=>CAT.find(c=>c.id===k&&c.slot===x.slot)).map(([,v])=>v);
   let idx=0;while(usados.includes(idx)&&idx<SLOTS[x.slot].length)idx++;
   estado.slots[id]=idx;estado.comprados[id]=true;estado.stats.compras++;
@@ -1515,6 +1533,50 @@ function comprarItem(id){
   fecharModal();
   const pos=estado.itensFixos[id];camX=-pos.x*zoom;camY=-(pos.y-60)*zoom;aplicarCamera();
   mostrar('🎉 '+x.nome+' comprado! Olhe a sua fazenda.');
+}
+
+/* ---- inventário: o item comprado espera aqui e só pode ser colocado em locais predefinidos ---- */
+function slotsLivres(x){
+  const oc=CAT.filter(c=>c.slot===x.slot&&estado.comprados[c.id]&&estado.slots[c.id]!=null).map(c=>estado.slots[c.id]);
+  return SLOTS[x.slot].map((_,i)=>i).filter(i=>!oc.includes(i));
+}
+function abrirInventario(){
+  modalAtual='inv';const lista=(estado.inv||[]).map(id=>CAT.find(c=>c.id===id)).filter(Boolean);
+  let h;
+  if(!lista.length)h='<p>Seu inventário está vazio. Compre itens na 🛒 Loja: eles chegam aqui e você escolhe onde colocar na fazenda.</p><button class="grande" id="bIrLoja">🛒 Ir para a loja</button>';
+  else h='<p style="margin-bottom:8px">Escolha um item e depois toque num dos <b>locais marcados</b> na fazenda. Só existem locais predefinidos.</p><div class="grade">'+lista.map(x=>{const n=slotsLivres(x).length;return '<div class="card"><img src="'+x.img+'" alt=""><b>'+x.nome+'</b><small>'+(n?n+' local(is) livre(s)':'Sem local livre')+'</small><button data-p="'+x.id+'" '+(n?'':'disabled')+'>📍 Posicionar</button></div>';}).join('')+'</div><button class="grande" id="bIrLoja" style="margin-top:10px">🛒 Voltar à loja</button>';
+  abrirModal('📦 Inventário',h);
+  $('mbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>iniciarColocar(b.dataset.p));
+  const bl=$('bIrLoja');if(bl)bl.onclick=()=>abrirLoja();
+}
+let _colocando=null;
+function cancelarColocar(){
+  _colocando=null;mundo.querySelectorAll('.slotMk').forEach(e=>e.remove());const b=$('barraColocar');if(b)b.remove();
+}
+function iniciarColocar(id){
+  const x=CAT.find(c=>c.id===id);if(!x)return;const livres=slotsLivres(x);
+  if(!livres.length){mostrar('📍 Não há local livre para '+x.nome+'.');return;}
+  cancelarColocar();fecharModal();_colocando=id;
+  livres.forEach(i=>{
+    const sl=SLOTS[x.slot][i],pos=_p(sl[0],sl[1]),d=document.createElement('div');
+    d.className='item comimg slotMk';d.style.left=pos.x+'px';d.style.top=pos.y+'px';d.style.zIndex=9000;
+    d.innerHTML='<img src="'+x.img+'" style="'+(x.w?'width:'+x.w+'px':'height:'+x.h+'px')+'" draggable="false">';
+    d.addEventListener('click',e=>{e.stopPropagation();colocarEm(id,i);});
+    mundo.appendChild(d);
+  });
+  const bar=document.createElement('div');bar.id='barraColocar';
+  bar.innerHTML='📍 Toque num local marcado para colocar: <b>'+x.nome+'</b> <button id="bCancColocar">Cancelar</button>';
+  document.body.appendChild(bar);$('bCancColocar').onclick=()=>{cancelarColocar();abrirInventario();};
+  const f=SLOTS[x.slot][livres[0]];irPara(f[0],f[1],Math.max(zoom,.55));
+}
+function colocarEm(id,i){
+  const x=CAT.find(c=>c.id===id);if(!x||_colocando!==id)return;
+  if(!slotsLivres(x).includes(i))return;
+  estado.slots[id]=i;estado.comprados[id]=true;estado.inv=(estado.inv||[]).filter(k=>k!==id);delete estado.itensFixos[id];
+  cancelarColocar();desenharItens();somMoeda();salvar();atualizarTopo();montarToolbar();montarMenu();
+  const pos=estado.itensFixos[id];if(pos){camX=-pos.x*zoom;camY=-(pos.y-60)*zoom;aplicarCamera();}
+  mostrar('🎉 '+x.nome+' colocado na fazenda!');
+  if((estado.inv||[]).length)setTimeout(abrirInventario,600);
 }
 
 /* ---- fábricas ---- */
@@ -1901,7 +1963,7 @@ function contratar(tipo){
     if(k&&vivo(k)){retomarK(k);k.fimTs+=TRA_SEG*1000;}else estado.tratador={fimTs:agora+TRA_SEG*1000,ult:agora,col:0};
     mostrar('🧑‍🔧 Tratador contratado por mais '+fmtLongo(TRA_SEG)+'.');
   }else if(tipo==='vet'){
-    if(!estado.comprados.clinica){mostrar('🏥 Compre a Clínica Veterinária na loja primeiro.');return;}
+    if(!estado.comprados.clinica){mostrar((estado.inv||[]).includes('clinica')?'🏥 Posicione a Clínica Veterinária (menu Inventário) primeiro.':'🏥 Compre a Clínica Veterinária na loja primeiro.');return;}
     const c=salVet();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o veterinário custa '+c.toLocaleString('pt-BR')+'.');return;}
     estado.moedas-=c;ex('mao',c);const k=estado.vet;
     if(k&&vivo(k)){retomarK(k);k.fimTs+=VET_SEG*1000;}else estado.vet={fimTs:agora+VET_SEG*1000,ult:agora,col:0};
@@ -2323,10 +2385,10 @@ function montarMenu(){
     mk('img-cesta.webp','','Loja','loja')+
     mk('ico-pedidos.webp','📋','Pedidos','pedidos',estado.nivel<2&&!estado.teste?2:0)+
     mk('img-trofeu1.webp','','Metas','conq',0,missoesProntas()||'')+
-    mk('ico-fazenda.webp','🌾','Fazenda','faz')+mk('ico-equipe.webp','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('ico-sede.webp','🏙️','Sede','sede')+mk('ico-distritos.webp','🏘️','Distritos','dist')+mk('ico-praia.webp','🏖️','Praia','praia')+mk('img-vaca.webp','','Pecuária','pec');
+    mk('ico-fazenda.webp','🌾','Fazenda','faz')+mk('ico-equipe.webp','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('ico-sede.webp','🏙️','Sede','sede')+mk('ico-distritos.webp','🏘️','Distritos','dist')+mk('ico-praia.webp','🏖️','Praia','praia')+mk('img-vaca.webp','','Pecuária','pec')+mk('ico-inventario.webp','📦','Inventário','inv',0,(estado.inv||[]).length||'');
   M.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
     const f=b.dataset.f;
-    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='praia')irPara(68,30,.7);else if(f==='pec')irPara(29,96,.55);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
+    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='inv')abrirInventario();else if(f==='praia')irPara(68,30,.7);else if(f==='pec')irPara(29,96,.55);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
   });
 }
 
@@ -2345,7 +2407,7 @@ setInterval(()=>{
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
-  const sig=missoesProntas()+'|'+Math.min(99,totalEstoque());if(sig!==window._sigMenu){window._sigMenu=sig;montarMenu();}
+  const sig=missoesProntas()+'|'+Math.min(99,totalEstoque())+'|'+(estado.inv||[]).length;if(sig!==window._sigMenu){window._sigMenu=sig;montarMenu();}
   try{const bd=document.querySelector('#toolbar [data-t=defensivo]');if(bd&&!VISITA){const n=canteiros.filter(c=>c.praga&&c.estado==='crescendo').length;let d=bd.querySelector('.dot2');if(!n){if(d)d.remove();}else{if(!d){d=document.createElement('span');d.className='dot2';bd.appendChild(d);}d.textContent=n;}}}catch(e){}
   try{const bc=document.getElementById('btnColherTudo');if(bc&&!VISITA){const n=canteiros.filter(c=>c.estado==='pronto').length;let d=bc.querySelector('.dot2');if(!n){if(d)d.remove();}else{if(!d){d=document.createElement('span');d.className='dot2';bc.appendChild(d);}d.textContent=n;}}}catch(e){}
 },1000);
@@ -2851,7 +2913,7 @@ const AL='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const codigoAleat=()=>Array.from({length:6},()=>AL[Math.floor(Math.random()*AL.length)]).join('');
 function fotografarFazenda(){
   const neg={};Object.entries(estado.negocios).forEach(([k,n])=>{neg[k]={nv:n.nv,caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS};});
-  return {v:1,nome:estado.nome,nivel:estado.nivel,lotes:estado.lotes,cant:empacotarCant(),comprados:estado.comprados,slots:estado.slots,itensFixos:estado.itensFixos,negocios:neg,ts:Date.now()};
+  return {v:1,sv:2,nome:estado.nome,nivel:estado.nivel,lotes:estado.lotes,cant:empacotarCant(),comprados:estado.comprados,slots:estado.slots,itensFixos:estado.itensFixos,negocios:neg,ts:Date.now()};
 }
 /* fazendas de demonstração (amigos de teste, sem servidor) */
 const BOTS=[{id:'bot1',nome:'Dona Maria',nivel:6,lotes:['A','B','N1','E1']},{id:'bot2',nome:'Seu Ze do Sitio',nivel:9,lotes:['A','B','S2','S3','E1','E2']},{id:'bot3',nome:'Ana da Horta',nivel:12,lotes:['A','B','N1','E1','E2','E3','S1']}];
@@ -2865,7 +2927,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 38h';
+const VERSAO_JOGO='22/12 · 39h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
@@ -2965,7 +3027,7 @@ async function visitar(amigo){
   fecharModal();
   eu=estado;eu.cant=empacotarCant();salvarEu.call(null);
   const sn=r.snapshot;
-  const ve=Object.assign(ESTADO_NOVO(),{lotes:sn.lotes||[],comprados:sn.comprados||{},slots:sn.slots||{},itensFixos:sn.itensFixos||{},negocios:sn.negocios||{},nome:limparNome(r.nome||amigo.nome)||'Amigo',
+  const ve=Object.assign(ESTADO_NOVO(),{slotsV2:sn.sv===2,lotes:sn.lotes||[],comprados:sn.comprados||{},slots:sn.slots||{},itensFixos:sn.itensFixos||{},negocios:sn.negocios||{},nome:limparNome(r.nome||amigo.nome)||'Amigo',
     nivel:eu.nivel,moedas:eu.moedas,joias:eu.joias,agua:eu.agua,xp:eu.xp,xpMax:eu.xpMax,vol:eu.vol,som:eu.som,nomeOk:true});
   ve.amigoVisita=amigo;VISITA=true;estado=ve;
   document.body.classList.add('visita');
