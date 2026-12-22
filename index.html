@@ -116,6 +116,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .bicho.doente::after{content:'🤒';position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-size:20px}
 #chuva{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity 1.5s;background:linear-gradient(rgba(40,70,110,.18),rgba(40,70,110,.18)),repeating-linear-gradient(105deg,transparent 0 9px,rgba(200,225,255,.55) 9px 10px);background-size:auto,60px 60px;animation:chover .45s linear infinite}
 #chuva.on{opacity:1}
+#secaOv{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity 2s;background:radial-gradient(ellipse at center,rgba(255,190,80,.10),rgba(230,120,20,.30))}
+#secaOv.on{opacity:1}
 @keyframes chover{to{background-position:0 0,-18px 60px}}
 .bicho img{display:block;transform-origin:50% 100%;animation:andarB .5s ease-in-out infinite alternate}
 .bicho.para img{animation:none}
@@ -184,6 +186,8 @@ body.visita #gearEsq{display:none!important}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{background:#fff;border:3px solid #d8a24a;border-radius:14px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}
 .card img{height:70px;max-width:100%;object-fit:contain}
+.i3.ip,.card img.i3.ip{height:28px;max-width:none}
+.card img.e3d,#mbody img.e3d{height:1.15em;max-width:none}
 .card small{font-size:11px;line-height:1.25;color:#7a4a10}
 .card.lock{opacity:.6}.card .ok{color:#1e7a24;font-weight:900}.card .lk{color:#a33;font-weight:900}
 .prog{height:12px;background:#eadbb0;border-radius:8px;overflow:hidden;width:100%}.prog>i{display:block;height:100%;background:#58d947}
@@ -375,7 +379,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},doente:{},vacina:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},pedEsp:[],espProx:{},doente:{},vacina:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:true,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -1050,7 +1054,7 @@ function clicarCanteiro(idx){
     else if(CULTURAS[c.cultura].aqua){mostrar('♻️ A aquaponia é limpa: não tem praga.');}
     else if(!c.praga&&(c.imune||0)>Date.now()){mostrar('🛡️ Esta planta já está protegida.');}
     else if((estado.estoque.defensivo||0)<=0){mostrar('🧪 Sem defensivo! Compre na Agropecuária (Sede).');}
-    else{estado.estoque.defensivo--;const tinha=c.praga;c.praga=false;c.imune=Date.now()+4*3600*1000;somAgua();desenharCanteiro(c);montarToolbar();salvar();mostrar(tinha?'🧪 Praga eliminada! Protegida por 4 h.':'🛡️ Protegida contra pragas por 4 h.');}
+    else{estado.estoque.defensivo--;estado.stats.defUsos=(estado.stats.defUsos||0)+1;const tinha=c.praga;c.praga=false;c.imune=Date.now()+4*3600*1000;somAgua();desenharCanteiro(c);montarToolbar();salvar();mostrar(tinha?'🧪 Praga eliminada! Protegida por 4 h.':'🛡️ Protegida contra pragas por 4 h.');}
   }else if(estado.ferramenta==='mao'){
     if(c.estado==='pronto'){
       const cid=c.cultura;
@@ -1288,7 +1292,7 @@ const CAT=[
   {id:'escola',tipo:'predio',slot:'bld',nome:'Escola Financeira',img:'img-escola.webp',w:210,desc:'Perguntas rápidas: ganhe 💎 joias e XP',custo:300,moeda:'m',nivel:2,painel:'escola',rotulo:'📚 aula'},
   {id:'ferramentas',tipo:'predio',slot:'bld',nome:'Loja de Ferramentas',img:'img-ferramentas.webp',w:210,desc:'Compre água 💧 para regar',custo:400,moeda:'m',nivel:2,painel:'ferramentas',rotulo:'💧 água'},
   {id:'celeiro',tipo:'predio',slot:'bld',nome:'Celeiro',img:'img-celeiro.webp',w:210,desc:'+200 de espaço no estoque',custo:500,moeda:'m',nivel:2,msg:'Celeiro: guarda a sua colheita.',rotulo:'celeiro'},
-  {id:'banco',tipo:'predio',slot:'bld',nome:'Banco Rural',img:'img-banco.webp',w:210,desc:'Poupança com juros de 2% por minuto',custo:700,moeda:'m',nivel:3,painel:'banco',rotulo:'🏦 poupança'},
+  {id:'banco',tipo:'predio',slot:'bld',nome:'Banco Rural',img:'img-banco.webp',w:210,desc:'Poupança com juros de 0,05% por minuto',custo:700,moeda:'m',nivel:3,painel:'banco',rotulo:'🏦 poupança'},
   {id:'padaria',tipo:'predio',slot:'bld',nome:'Padaria',img:'img-padaria.webp',w:200,desc:'Farinha e ovos viram pães e bolos',custo:800,moeda:'m',nivel:3,fabrica:'padaria'},
   {id:'sementes',tipo:'predio',slot:'bld',nome:'Loja de Sementes',img:'img-sementes.webp',w:210,desc:'Sementes 10% mais baratas',custo:600,moeda:'m',nivel:3,msg:'Loja de Sementes: você paga 10% menos nas sementes!',rotulo:'-10% sementes'},
   {id:'laticinios',tipo:'predio',slot:'bld',nome:'Laticínios',img:'img-laticinios.webp',w:210,desc:'Leite vira queijo e manteiga',custo:1000,moeda:'m',nivel:4,fabrica:'laticinios'},
@@ -1395,10 +1399,13 @@ function guardar(id,q){
   const n=Math.min(q,capEstoque()-totalEstoque());if(n<=0)return 0;
   estado.estoque[id]=(estado.estoque[id]||0)+n;return n;
 }
+let _selT=0,_selV=false;
+function soloMedio(){const v=Object.values(estado.solo||{});return v.length?v.reduce((a,S)=>a+S.t,0)/v.length:100;}
+function seloOrg(){const ag=Date.now();if(ag-_selT<5000)return _selV;_selT=ag;const col=estado.stats.colher||0,du=estado.stats.defUsos||0;_selV=col>=60&&du<=col*0.05&&soloMedio()>=75;return _selV;}
 function bonusVenda(){
   const mq=estado.comprados.caminhao?5:0;
   const dec=CAT.filter(c=>c.tipo==='decor'&&estado.comprados[c.id]).length;
-  return Math.min(40,dec+mq+(estado.comprados.super?15:0));
+  return Math.min(40,dec+mq+(estado.comprados.super?15:0)+(seloOrg()?8:0));
 }
 function precoVenda(id){return Math.round(PROD[id].v*(1+bonusVenda()/100)*mercMult(id));}
 function colherCanteiro(c,auto){
@@ -1466,7 +1473,7 @@ function abrirMercado(){
   modalAtual='mercado';
   const ids=Object.keys(estado.estoque).filter(k=>estado.estoque[k]>0&&!INSUMOS.includes(k));
   let tot=0;
-  let h='<p>📦 Celeiro: <b>'+totalEstoque()+' / '+capEstoque()+'</b> &nbsp;•&nbsp; Bônus de venda: <b>+'+bonusVenda()+'%</b></p>';
+  let h='<p>📦 Celeiro: <b>'+totalEstoque()+' / '+capEstoque()+'</b> &nbsp;•&nbsp; Bônus de venda: <b>+'+bonusVenda()+'%</b></p>'+(seloOrg()?'<p style="font-size:13px">'+I3('ico-selo.webp','🌿','ip')+' <b>Selo orgânico ativo</b>: +8% nas vendas por cultivar com pouco defensivo e solo rico.</p>':'<p style="font-size:12px;color:#7a4a10">'+I3('ico-selo.webp','🌿','ip')+' Selo orgânico (+8%): colha 60 ou mais, use pouco defensivo (até 5% das colheitas) e mantenha o solo acima de 75% (hoje: '+Math.round(soloMedio())+'%).</p>');
   if(!ids.length)h+='<p style="margin-top:10px">Seu celeiro está vazio. Colha as plantações e toque nos animais quando aparecer o balão <b>pegar!</b></p>';
   else{
     h+='<table class="tab">';
@@ -1557,7 +1564,9 @@ function abrirFerramentas(){
 }
 
 /* ---- banco ---- */
-function saldoBanco(){const b=estado.banco;if(!b.saldo)return 0;const min=Math.min(1440,(Date.now()-b.desde)/60000);return b.saldo*Math.pow(1.02,min);}
+const POUP_TX=0.0005;
+function tetoPoup(){return 5000+1500*estado.nivel;}
+function saldoBanco(){const b=estado.banco;if(!b.saldo)return 0;const min=Math.min(1440,Math.max(0,(Date.now()-b.desde)/60000));const base=Math.min(b.saldo,tetoPoup());return base*Math.pow(1+POUP_TX,min)+(b.saldo-base);}
 function fixarBanco(){const s=saldoBanco();estado.banco.saldo=s;estado.banco.desde=Date.now();return s;}
 /* ================= EDUCAÇÃO FINANCEIRA: extrato, banco, empréstimo, seguro, meta, imprevistos, preços ================= */
 const EX_ENT={venda:'🛒 Vendas e pedidos',premio:'🎁 Prêmios e missões',caixa:'🏷️ Caixa das barracas'};
@@ -1660,7 +1669,7 @@ function comprarSeg(){
 }
 
 /* ---------- meta de poupança ---------- */
-function proxLote(){return LOTES.filter(l=>l.preco&&!estado.lotes.includes(l.id)).sort((a,b)=>a.preco-b.preco)[0]||null;}
+function proxLote(){return LOTES.filter(l=>l.preco&&!loteLivre(l)).sort((a,b)=>a.preco-b.preco)[0]||null;}
 function checarMeta(){
   if(VISITA)return;const m=estado.meta;if(!m||m.ok)return;
   if(Math.floor(saldoBanco())>=m.v){m.ok=true;estado.stats.metas=(estado.stats.metas||0)+1;estado.joias+=3;addXP(30);somNivel();salvar();atualizarTopo();mostrar('🎯 Meta de poupança alcançada: '+m.v.toLocaleString('pt-BR')+' 🪙! +3 💎');}
@@ -1710,15 +1719,16 @@ function abrirBanco(aba){
   if(bancoAba==='poup'){
     h+='<div style="text-align:center"><img src="img-cofrinho.webp" style="height:80px"></div>'+
      '<p>Saldo na poupança: <b id="saldoVivo">'+s.toLocaleString('pt-BR')+'</b> 🪙</p><p>Você tem na carteira: <b>'+Math.floor(estado.moedas).toLocaleString('pt-BR')+'</b> 🪙</p>'+
-     '<p style="font-size:13px;margin:8px 0">💡 <b>Juros compostos:</b> a poupança rende 2% por minuto (no jogo o tempo passa rápido!) e o rendimento também passa a render.</p>'+
-     '<div>'+[50,100,500].map(v=>'<button data-d="'+v+'">Depositar '+v+'</button>').join('')+'<button data-d="tudo">Depositar tudo</button></div>'+
+     '<p style="font-size:13px;margin:8px 0">💡 <b>Juros compostos:</b> a poupança rende 0,05% por minuto (no jogo o tempo passa rápido!) e o rendimento também passa a render.</p>'+
+     '<p style="font-size:12px;margin:-4px 0 8px;color:#7a4a10">📏 Rende juros sobre até <b>'+tetoPoup().toLocaleString('pt-BR')+' 🪙</b> guardados (o limite sobe com o nível). O que passar disso fica guardado, mas não rende.</p>'+
+     '<div>'+[50,100,500].map(v=>'<button data-d="'+v+'">Depositar '+v+'</button>').join('')+(estado.moedas>4000?'<button data-d="5000">Depositar 5.000</button>':'')+(estado.moedas>40000?'<button data-d="metade">Depositar metade</button>':'')+'<button data-d="tudo">Depositar tudo</button></div>'+
      '<div style="margin-top:8px"><button data-s="1">Sacar tudo</button></div>';
     h+='<h3>🎯 Meta de poupança</h3>';
     const m=estado.meta;
     if(!m){
       const L=proxLote();
       h+='<p style="font-size:13px;margin-bottom:6px">Quem tem um objetivo guarda com mais facilidade. Escolha quanto quer juntar na poupança:</p><div>'+
-        [500,1000,5000,20000].map(v=>'<button data-meta="'+v+'" data-nome="Meta">'+v.toLocaleString('pt-BR')+' 🪙</button>').join('')+
+        [500,1000,5000,20000].concat(estado.nivel>=15?[100000]:[]).map(v=>'<button data-meta="'+v+'" data-nome="Meta">'+v.toLocaleString('pt-BR')+' 🪙</button>').join('')+
         (L?'<button data-meta="'+L.preco+'" data-nome="Próximo lote">🗺️ Próximo lote ('+L.preco.toLocaleString('pt-BR')+')</button>':'')+'</div>';
     }else{
       const pc=Math.min(100,Math.floor(s/m.v*100));
@@ -1755,7 +1765,7 @@ function abrirBanco(aba){
   const B=$('mbody');
   B.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{somClique();abrirBanco(b.dataset.aba);});
   B.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
-    const v=b.dataset.d==='tudo'?Math.floor(estado.moedas):Number(b.dataset.d);
+    const v=b.dataset.d==='tudo'?Math.floor(estado.moedas):b.dataset.d==='metade'?Math.floor(estado.moedas/2):Number(b.dataset.d);
     if(v<=0||estado.moedas<v){mostrar('🪙 Moedas insuficientes.');return;}
     fixarBanco();estado.banco.saldo+=v;estado.moedas-=v;ex('dep',v);estado.stats.depositos++;somMoeda();mostrar('🏦 Depositado: '+v.toLocaleString('pt-BR')+' moedas');salvar();atualizarTopo();abrirBanco();
   });
@@ -1813,7 +1823,18 @@ function tickDoenca(){
 }
 function tickClima(){
   if(VISITA||VITRINE||(estado.nivel<2&&!estado.teste))return;const ag=Date.now();if(ag-_tCl<30000)return;_tCl=ag;
-  if(Math.random()<0.04)chover();
+  const r=Math.random();if(r<0.04)chover();else if(r<0.065&&estado.nivel>=3)seca();
+}
+let _secaAte=0;
+function seca(){
+  const ag=Date.now();if(ag<_secaAte)return;_secaAte=ag+40000;
+  let el=$('secaOv');if(!el){el=document.createElement('div');el.id='secaOv';document.body.appendChild(el);}
+  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),40000);
+  estado.stats.secas=(estado.stats.secas||0)+1;
+  if(segAtivo(estado)){mostrar('☀️ Seca! Mas o seu 🛡️ seguro protegeu a lavoura: nenhum atraso.');salvar();return;}
+  let n=0;canteiros.forEach(c=>{if(c.estado==='crescendo'&&c.regas===0){const rest=Math.max(0,c.fim-ag);c.fim=ag+rest*1.3;n++;}});
+  mostrar(n?'☀️ Seca! '+n+' canteiros sem rega atrasaram 30%. Regar (ou ter capataz/seguro) protege a lavoura.':'☀️ Seca! Sua lavoura estava regada e não sofreu atraso.');
+  salvar();
 }
 function chover(){
   let el=$('chuva');if(!el){el=document.createElement('div');el.id='chuva';document.body.appendChild(el);}
@@ -1833,7 +1854,7 @@ function aplicTrabalha(max){
   let n=0;const ag=Date.now();
   for(const c of canteiros){
     if(n>=max)break;if(c.estado!=='crescendo'||!loteLivre(c.lote))continue;
-    if(c.praga&&(estado.estoque.defensivo||0)>0){estado.estoque.defensivo--;c.praga=false;c.imune=ag+4*3600*1000;desenharCanteiro(c);n++;continue;}
+    if(c.praga&&(estado.estoque.defensivo||0)>0){estado.estoque.defensivo--;estado.stats.defUsos=(estado.stats.defUsos||0)+1;c.praga=false;c.imune=ag+4*3600*1000;desenharCanteiro(c);n++;continue;}
     const S=soloDe(c);
     if(!c.adubado&&S.t<70&&(estado.estoque.adubo||0)>0){estado.estoque.adubo--;c.adubado=true;S.t=Math.min(100,S.t+35);const rest=Math.max(0,c.fim-ag);c.fim=ag+rest*0.5;desenharCanteiro(c);n++;}
   }
@@ -2216,10 +2237,30 @@ function geraPedido(){
   const q=PROD[id].v>=100?1+Math.floor(Math.random()*2):2+Math.floor(Math.random()*4);
   return {id,q,premio:Math.round(PROD[id].v*q*1.5),j:q>=4?2:1};
 }
+const ESP_T={esc:{ic:'🏫',nome:'Merenda da Escola Municipal',mult:1.9,j:3,n:2,qmin:4,qvar:4,min:40,txt:'A escola compra em grande quantidade para a merenda dos alunos.'},feira:{ic:'🎪',nome:'Feira da Cidade',mult:1.7,j:2,n:3,qmin:2,qvar:3,min:30,txt:'A feira da cidade quer uma cesta variada para a banca.'}};
+function geraEsp(t){
+  const T=ESP_T[t],pool=disponiveis().filter(i=>PROD[i]&&!INSUMOS.includes(i)&&PROD[i].v<150);
+  const itens=[];while(itens.length<T.n&&pool.length){const i=pool.splice(Math.floor(Math.random()*pool.length),1)[0];itens.push({id:i,q:T.qmin+Math.floor(Math.random()*T.qvar)});}
+  const base=itens.reduce((a,x)=>a+PROD[x.id].v*x.q,0);
+  return {tipo:t,itens,premio:Math.round(base*T.mult),j:T.j,fim:Date.now()+T.min*60000};
+}
+function garantirEsp(){
+  const ag=Date.now();estado.pedEsp=estado.pedEsp||[];estado.espProx=estado.espProx||{};
+  estado.pedEsp=estado.pedEsp.filter(p=>{if(p.fim>ag)return true;estado.espProx[p.tipo]=ag+300000;return false;});
+  if(estado.nivel<5&&!estado.teste)return;
+  Object.keys(ESP_T).forEach(t=>{if(!estado.pedEsp.some(p=>p.tipo===t)&&(estado.espProx[t]||0)<=ag)estado.pedEsp.push(geraEsp(t));});
+}
 function garantirPedidos(){while(estado.pedidos.length<3)estado.pedidos.push(geraPedido());}
 function abrirPedidos(){
-  modalAtual='pedidos';garantirPedidos();
-  let h='<p>Os vizinhos precisam de produtos! Entregue e ganhe <b>50% a mais</b> que no mercado, mais 💎 joias.</p>';
+  modalAtual='pedidos';garantirPedidos();garantirEsp();
+  let h='';
+  (estado.pedEsp||[]).forEach((p,i)=>{
+    const T=ESP_T[p.tipo],ok=p.itens.every(x=>(estado.estoque[x.id]||0)>=x.q);
+    h+='<div class="card" style="margin:8px 0;display:block;text-align:left;background:#fff1c7;border:3px solid #e0a020"><b>'+I3(p.tipo==='esc'?'ico-escola.webp':'ico-feira.webp',T.ic,'ip')+' '+T.nome+'</b> <small>⏳ '+fmtLongo((p.fim-Date.now())/1000)+'</small><br><small>'+T.txt+'</small><br>'+
+      p.itens.map(x=>'<span style="display:inline-block;margin:3px 8px 0 0">'+PROD[x.id].i+' '+x.q+'× '+PROD[x.id].n+' <small>(tem '+(estado.estoque[x.id]||0)+')</small></span>').join('')+
+      '<br><small>Prêmio: <b>'+p.premio.toLocaleString('pt-BR')+' 🪙 + '+p.j+' 💎</b> + XP</small><br><button data-e="'+i+'" '+(ok?'':'disabled')+'>Entregar tudo</button></div>';
+  });
+  h+='<p>Os vizinhos precisam de produtos! Entregue e ganhe <b>50% a mais</b> que no mercado, mais 💎 joias.</p>';
   estado.pedidos.forEach((p,i)=>{
     const tem=estado.estoque[p.id]||0;
     h+='<div class="card" style="margin:8px 0;flex-direction:row;justify-content:space-between;text-align:left"><div><b>'+PROD[p.id].i+' '+p.q+'× '+PROD[p.id].n+'</b><br><small>Você tem '+tem+' • Prêmio: '+p.premio+' 🪙 + '+p.j+' 💎</small></div><button data-p="'+i+'" '+(tem>=p.q?'':'disabled')+'>Entregar</button></div>';
@@ -2230,6 +2271,12 @@ function abrirPedidos(){
     const p=estado.pedidos[Number(b.dataset.p)];if((estado.estoque[p.id]||0)<p.q)return;
     estado.estoque[p.id]-=p.q;estado.moedas+=p.premio;ex('venda',p.premio);estado.joias+=p.j;estado.stats.pedidos++;addXP(15);somMoeda();
     estado.pedidos[Number(b.dataset.p)]=geraPedido();mostrar('📋 Entregue! +'+p.premio+' 🪙 +'+p.j+' 💎');salvar();atualizarTopo();abrirPedidos();
+  });
+  $('mbody').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{
+    const p=estado.pedEsp[Number(b.dataset.e)];if(!p||!p.itens.every(x=>(estado.estoque[x.id]||0)>=x.q))return;
+    p.itens.forEach(x=>estado.estoque[x.id]-=x.q);estado.moedas+=p.premio;ex('venda',p.premio);estado.joias+=p.j;estado.stats.pedidos++;addXP(40);somMoeda();
+    estado.espProx[p.tipo]=Date.now()+300000;estado.pedEsp.splice(Number(b.dataset.e),1);
+    mostrar(ESP_T[p.tipo].ic+' Pedido entregue! +'+p.premio.toLocaleString('pt-BR')+' 🪙 +'+p.j+' 💎');salvar();atualizarTopo();abrirPedidos();
   });
   $('mbody').querySelector('[data-trocar]').onclick=()=>{estado.pedidos=[];garantirPedidos();salvar();abrirPedidos();};
 }
@@ -2818,7 +2865,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 37h';
+const VERSAO_JOGO='22/12 · 38h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
