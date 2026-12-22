@@ -111,6 +111,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile{pointer-events:none}
 .tile .hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:6;cursor:pointer}
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
+.i3.ie{height:64px;flex:none}.hEq{display:flex;align-items:center;gap:8px}.i3.ib{height:22px;margin-right:4px}.i3.ir{height:1.15em;vertical-align:-.2em}.i3.ipg{height:28px}.i3.imp{height:84px}.i3.ibk{height:48px}.clima{position:fixed;left:50%;top:110px;transform:translateX(-50%);height:90px;width:auto;z-index:51;pointer-events:none;animation:pulsoDot 1.2s ease-in-out infinite}
 .pragaIco{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:22px;z-index:5;pointer-events:none;text-shadow:0 0 3px #fff,0 0 6px #fff;animation:pulsoDot 1s ease-in-out infinite}
 .tile img.terra.cansado{filter:saturate(.45) brightness(1.3) sepia(.35)}
 .tile img.terra.cansado.molhado{filter:saturate(.5) brightness(.85) sepia(.3)}
@@ -118,7 +119,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .bicho{position:absolute;pointer-events:none;transform:translate(-50%,-92%)}
 .bicho .flip{display:block}
 .bicho.doente img{filter:grayscale(.7) sepia(.4) hue-rotate(60deg)}
-.bicho.doente::after{content:'🤒';position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-size:20px}
+.bicho.doente::after{content:'';position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:20px;height:30px;background:url(ico-doente.webp) center/contain no-repeat}
 #chuva{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity 1.5s;background:linear-gradient(rgba(40,70,110,.18),rgba(40,70,110,.18)),repeating-linear-gradient(105deg,transparent 0 9px,rgba(200,225,255,.55) 9px 10px);background-size:auto,60px 60px;animation:chover .45s linear infinite}
 #chuva.on{opacity:1}
 #secaOv{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity 2s;background:radial-gradient(ellipse at center,rgba(255,190,80,.10),rgba(230,120,20,.30))}
@@ -702,7 +703,7 @@ function desenharCanteiro(c){
     div.style.fontSize=c.estado==='pronto'?'42px':'24px';
     c.el.appendChild(div);
   }
-  if(c.praga&&c.estado==='crescendo'){const pg=document.createElement('div');pg.className='pragaIco';pg.textContent='🐛';c.el.appendChild(pg);}
+  if(c.praga&&c.estado==='crescendo'){const pg=document.createElement('div');pg.className='pragaIco';pg.innerHTML=I3('ico-praga.webp','🐛','ipg');c.el.appendChild(pg);}
   pedirAvisos();
 }
 /* um aviso por lote (e por variedade, no máximo 2), em vez de um em cada canteiro */
@@ -722,7 +723,7 @@ function avisosLote(){
       const x=g.sx/g.n,y=g.sy/g.n+(i?34:0);
       el.style.left=x+'px';el.style.top=y+'px';
       const ico=cult.icoImg?'<img src="'+cult.icoImg+'" alt="">':cult.ico;
-      el.innerHTML=ico+'<b>'+cult.nome+'</b> '+(g.pr===g.n?'✅ pronto':(g.pr?'✅'+g.pr+' • ':'')+'⏳ '+fmtCurto(g.max));
+      el.innerHTML=ico+'<b>'+cult.nome+'</b> '+(g.pr===g.n?'✅ pronto':(g.pr?'✅'+g.pr+' • ':'')+I3('ico-relogio.webp','⏳','ir')+' '+fmtCurto(g.max));
       mundo.appendChild(el);
     });
   });
@@ -1019,7 +1020,7 @@ function textoDica(c){
   const tot=Math.max(1,c.fim-c.ini),prog=(Date.now()-c.ini)/tot,falta=Math.max(0,(c.fim-Date.now())/1000);
   const fase=prog<0.5?'🌱 Muda (fase 1 de 3)':'🌿 Crescendo (fase 2 de 3)';
   const dica=cu.aqua?'♻️ Água dos peixes: já regado':(c.regas>=2?'💧 Regado 2 vezes':(c.regas?'💧 Regado 1 vez: regue de novo':'💧 Regue para encurtar o tempo'));
-  return ico+' <b>'+cu.nome+'</b><br>'+fase+'<br>⏳ Faltam <b>'+fmtLongo(falta)+'</b><br><small>'+dica+'</small>'+(c.praga?'<br>🐛 <b>Praga!</b> <small>use o 🧪 Defensivo</small>':'')+(cu.aqua?'':'<br><small>'+linhaSolo(c)+'</small>');
+  return ico+' <b>'+cu.nome+'</b><br>'+fase+'<br>'+I3('ico-relogio.webp','⏳','ir')+' Faltam <b>'+fmtLongo(falta)+'</b><br><small>'+dica+'</small>'+(c.praga?'<br>'+I3('ico-praga.webp','🐛','ir')+' <b>Praga!</b> <small>use o 🧪 Defensivo</small>':'')+(cu.aqua?'':'<br><small>'+linhaSolo(c)+'</small>');
 }
 function mostrarDica(idx,x,y){
   const h=textoDica(canteiros[idx]);if(!h)return;
@@ -1545,7 +1546,7 @@ function abrirInventario(){
   let h;
   if(!lista.length)h='<p>Seu inventário está vazio. Compre itens na 🛒 Loja: eles chegam aqui e você escolhe onde colocar na fazenda.</p><button class="grande" id="bIrLoja">🛒 Ir para a loja</button>';
   else h='<p style="margin-bottom:8px">Escolha um item e depois toque num dos <b>locais marcados</b> na fazenda. Só existem locais predefinidos.</p><div class="grade">'+lista.map(x=>{const n=slotsLivres(x).length;return '<div class="card"><img src="'+x.img+'" alt=""><b>'+x.nome+'</b><small>'+(n?n+' local(is) livre(s)':'Sem local livre')+'</small><button data-p="'+x.id+'" '+(n?'':'disabled')+'>📍 Posicionar</button></div>';}).join('')+'</div><button class="grande" id="bIrLoja" style="margin-top:10px">🛒 Voltar à loja</button>';
-  abrirModal('📦 Inventário',h);
+  abrirModal(I3('ico-inventario.webp','📦','ib')+' Inventário',h);
   $('mbody').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>iniciarColocar(b.dataset.p));
   const bl=$('bIrLoja');if(bl)bl.onclick=()=>abrirLoja();
 }
@@ -1738,7 +1739,7 @@ function checarMeta(){
 }
 
 /* ---------- imprevistos ---------- */
-const IMPREV=[['🐛','Praga nas lavouras'],['🌧️','Chuva forte danificou o telhado do celeiro'],['🔧','Uma ferramenta importante quebrou'],['🐄','Um animal ficou doente']];
+const IMPREV=[['🐛','Praga nas lavouras','ico-praga.webp'],['🌧️','Chuva forte danificou o telhado do celeiro','ico-chuva.webp'],['🔧','Uma ferramenta importante quebrou','ico-ferramenta.webp'],['🐄','Um animal ficou doente','ico-doente.webp']];
 let _ultTick=Date.now();
 function checarEvento(){
   const agora=Date.now(),gap=agora-_ultTick;_ultTick=agora;
@@ -1766,7 +1767,7 @@ function dispararImprevisto(){
     if(!dapoup&&falta<=0)corpo+='<p style="margin-top:6px">Dessa vez a carteira deu conta. Uma <b>reserva na poupança</b> ou um <b>🛡️ seguro</b> evitam sustos maiores.</p>';
   }
   modalAtual='evento';
-  abrirModal('⚡ Imprevisto!','<p style="font-size:34px;text-align:center">'+T[0]+'</p><p style="font-size:18px;text-align:center"><b>'+T[1]+'</b></p>'+corpo+'<button class="grande" id="bOkEv">Entendi</button>');
+  abrirModal('⚡ Imprevisto!','<p style="font-size:34px;text-align:center">'+I3(T[2],T[0],'imp')+'</p><p style="font-size:18px;text-align:center"><b>'+T[1]+'</b></p>'+corpo+'<button class="grande" id="bOkEv">Entendi</button>');
   $('bOkEv').onclick=fecharModal;somErro();salvar();atualizarTopo();
 }
 
@@ -1776,7 +1777,7 @@ function abrirBanco(aba){
   if(typeof aba==='string')bancoAba=aba;
   modalAtual='banco';checarEmp();checarMeta();
   const e=estado.emp,s=Math.floor(saldoBanco());
-  const abas=[['poup','🐷 Poupança'],['emp','💳 Empréstimo'+(e&&e.atraso?' ⚠️':'')],['seg','🛡️ Seguro'+(segAtivo(estado)?' ✅':'')]];
+  const abas=[['poup',I3('img-cofrinho.webp','🐷','ib')+'Poupança'],['emp',I3('ico-emprestimo.webp','💳','ib')+'Empréstimo'+(e&&e.atraso?' ⚠️':'')],['seg',I3('ico-seguro.webp','🛡️','ib')+'Seguro'+(segAtivo(estado)?' ✅':'')]];
   let h='<div style="display:flex;gap:4px;margin-bottom:8px">'+abas.map(a=>'<button class="btnMini" data-aba="'+a[0]+'" style="flex:1;margin:0;font-size:13px;padding:6px 4px;'+(a[0]===bancoAba?'':'filter:grayscale(.7);')+'">'+a[1]+'</button>').join('')+'</div>';
   if(bancoAba==='poup'){
     h+='<div style="text-align:center"><img src="img-cofrinho.webp" style="height:80px"></div>'+
@@ -1818,7 +1819,7 @@ function abrirBanco(aba){
     }
   }else{
     const at=segAtivo(estado),r=Math.ceil(((estado.seg||0)-Date.now())/1000);
-    h+='<div style="text-align:center;font-size:48px">🛡️</div><p style="font-size:13px;margin:6px 0">💡 <b>Seguro rural:</b> você paga um valor pequeno agora e, se acontecer um <b>imprevisto</b> (praga, chuva forte, ferramenta quebrada), quem paga o prejuízo é o seguro.</p>'+
+    h+='<div style="text-align:center;font-size:48px">'+I3('ico-seguro.webp','🛡️','imp')+'</div><p style="font-size:13px;margin:6px 0">💡 <b>Seguro rural:</b> você paga um valor pequeno agora e, se acontecer um <b>imprevisto</b> (praga, chuva forte, ferramenta quebrada), quem paga o prejuízo é o seguro.</p>'+
       '<p>Proteção: '+(at?'<b style="color:#1e7a24">ativa por mais '+fmtLongo(Math.max(0,r))+'</b>':'<b style="color:#b22">desligada</b>')+'</p>'+
       '<button class="grande" id="bSeg">🛡️ '+(at?'Renovar':'Contratar')+' por '+fmtLongo(SEG_MIN*60)+' ('+custoSeg()+' 🪙)</button>'+
       '<p style="font-size:12px;margin-top:8px;color:#7a4a10">⚡ Imprevistos aparecem de vez em quando a partir do nível 3. Com <b>seguro</b> ou com <b>reserva na poupança</b>, você passa por eles sem sustos.</p>';
@@ -1891,7 +1892,7 @@ let _secaAte=0;
 function seca(){
   const ag=Date.now();if(ag<_secaAte)return;_secaAte=ag+40000;
   let el=$('secaOv');if(!el){el=document.createElement('div');el.id='secaOv';document.body.appendChild(el);}
-  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),40000);
+  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),40000);{const b=document.createElement('div');b.innerHTML=I3('ico-seca.webp','☀️','clima');const im=b.firstChild;document.body.appendChild(im);setTimeout(()=>im.remove(),12000);}
   estado.stats.secas=(estado.stats.secas||0)+1;
   if(segAtivo(estado)){mostrar('☀️ Seca! Mas o seu 🛡️ seguro protegeu a lavoura: nenhum atraso.');salvar();return;}
   let n=0;canteiros.forEach(c=>{if(c.estado==='crescendo'&&c.regas===0){const rest=Math.max(0,c.fim-ag);c.fim=ag+rest*1.3;n++;}});
@@ -1900,7 +1901,7 @@ function seca(){
 }
 function chover(){
   let el=$('chuva');if(!el){el=document.createElement('div');el.id='chuva';document.body.appendChild(el);}
-  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),25000);
+  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),25000);{const b=document.createElement('div');b.innerHTML=I3('ico-chuva.webp','🌧️','clima');const im=b.firstChild;document.body.appendChild(im);setTimeout(()=>im.remove(),10000);}
   let n=0;canteiros.forEach(c=>{if(c.estado==='crescendo'&&c.regas<2){const rest=Math.max(0,c.fim-Date.now()),f=c.regas===0?0.65*0.55:0.55;c.regas=2;c.fim=Date.now()+rest*f;n++;desenharCanteiro(c);}});
   mostrar('🌧️ Choveu! '+(n?n+' canteiros foram regados de graça.':'A terra agradece.'));try{somAgua();}catch(e){}salvar();
 }
@@ -1949,7 +1950,7 @@ const PZ={cap:'capataz',bal:'balcao',trat:'tratador',arm:'armaz',vet:'vet',apl:'
 function retomarK(k){if(!k||!k.pausaTs)return;const a=Date.now();k.fimTs+=a-k.pausaTs;k.pausaTs=0;k.ult=a;k._t=0;}
 function alternarPausa(t){const k=estado[PZ[t]];if(!vivo(k))return;if(k.pausaTs){retomarK(k);mostrar('▶️ Serviço retomado: o relógio do salário voltou a correr.');}else{k.pausaTs=Date.now();mostrar('⏸️ Serviço pausado. Agora o trabalho é com você! O salário não corre enquanto estiver pausado.');}salvar();atualizarTopo();abrirEquipe();}
 function pausaBtn(t){const k=estado[PZ[t]];if(!vivo(k))return '';const rest=Math.ceil((k.fimTs-(k.pausaTs||Date.now()))/1000);
-  return (k.pausaTs?'<p>⏸️ <b>Em pausa</b> (relógio do salário parado): restam <b>'+fmtLongo(Math.max(0,rest))+'</b></p>':'')+'<button class="grande" data-pz="'+t+'" style="margin-top:6px;background:'+(k.pausaTs?'#2e9d4a':'#c98a1b')+'">'+(k.pausaTs?'▶️ Retomar o serviço':'⏸️ Pausar o serviço (quero trabalhar eu mesmo)')+'</button>';}
+  return (k.pausaTs?'<p>'+I3('ico-pausa.webp','⏸️','ib')+'<b>Em pausa</b> (relógio do salário parado): restam <b>'+fmtLongo(Math.max(0,rest))+'</b></p>':'')+'<button class="grande" data-pz="'+t+'" style="margin-top:6px;background:'+(k.pausaTs?'#2e9d4a':'#c98a1b')+'">'+(k.pausaTs?I3('ico-retomar.webp','▶️','ib')+'Retomar o serviço':I3('ico-pausa.webp','⏸️','ib')+'Pausar o serviço (quero trabalhar eu mesmo)')+'</button>';}
 function contratar(tipo){
   const agora=Date.now();
   if(tipo==='bal'){
@@ -2145,28 +2146,28 @@ function abrirEquipe(){
   if(VISITA){mostrar('👀 Volte para a sua fazenda para chamar a equipe.');return;}
   modalAtual='equipe';
   const k=estado.capataz,sal=salCap();
-  let h='<h3 style="margin-top:0">👷 Capataz <small>(salário por tempo)</small></h3>'+
+  let h='<h3 class="hEq" style="margin-top:0">'+I3('ico-capataz.webp','👷','ie')+'Capataz <small>(salário por tempo)</small></h3>'+
     '<p style="font-size:13px">Cuida de <b>todos os seus lotes</b>: planta o que está vazio, rega, colhe e replanta sozinho. Ele trabalha mesmo com o jogo fechado: quando você voltar, o serviço do período já está feito. Você paga o <b>salário adiantado</b> por '+fmtLongo(CAP_SEG)+' (o relógio corre sem parar).</p>'+
     (k&&!k.pausaTs?'<p>✅ Trabalhando: restam <b>'+fmtLongo(restamCap(k))+'</b> • já colheu <b>'+(k.col||0)+'</b> canteiros'+(k.vend?' • vendeu <b>'+k.vend.toLocaleString('pt-BR')+' 🪙</b>':'')+'</p>':'')+'<p style="font-size:13px">📦 Se o celeiro encher, ele <b>vende o excedente na hora</b> (você recebe 90% do preço).<br>🌱 Ele planta os canteiros vazios com a última semente que você escolheu: <b>'+CULTURAS[culCap()].nome+'</b>.</p>'+
     pausaBtn('cap')+'<button class="grande" id="bCap" style="margin-top:6px">👷 '+(k?'Renovar':'Contratar')+' capataz ('+sal.toLocaleString('pt-BR')+' 🪙)</button>'+
-    '<h3>🧑‍💼 Balconista <small>(atende o mercado)</small></h3>'+
+    '<h3 class="hEq">'+I3('ico-balconista.webp','🧑‍💼','ie')+'Balconista <small>(atende o mercado)</small></h3>'+
     '<p style="font-size:13px">Vende <b>tudo</b> o que está no celeiro, sozinho, a cada 10 segundos, com <b>+5% de bônus</b> no preço. Se preferir guardar '+RESERVA_BAL+' de cada produto para suas fábricas e pedidos, ligue a opção abaixo. Funciona também com o jogo fechado: quando você voltar, o que estava parado já foi vendido. Salário adiantado por '+fmtLongo(BAL_SEG)+'.</p>'+
     (balAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.balcao.fimTs-Date.now())/1000))+'</b> • já vendeu <b>'+(estado.balcao.vend||0).toLocaleString('pt-BR')+' 🪙</b></p>':'')+
     '<label style="display:block;margin:6px 0;font-size:13px"><input type="checkbox" id="ckRes" '+(estado.balReserva?'checked':'')+'> Guardar '+RESERVA_BAL+' de cada produto (para fábricas e pedidos)</label>'+
     pausaBtn('bal')+'<button class="grande" id="bBal" style="margin-top:6px">🧑‍💼 '+(balAtivo()?'Renovar':'Contratar')+' balconista ('+salBal().toLocaleString('pt-BR')+' 🪙)</button>'+
-    '<h3>🧑‍🔧 Tratador <small>(animais e fábricas)</small></h3>'+
+    '<h3 class="hEq">'+I3('ico-tratador.webp','🧑‍🔧','ie')+'Tratador <small>(animais e fábricas)</small></h3>'+
     '<p style="font-size:13px">Recolhe sozinho os produtos dos <b>animais, árvores e colmeias</b> e as receitas prontas das <b>fábricas</b> e guarda no celeiro, mesmo com o jogo fechado (até 30 rodadas por item). Ele <b>não</b> inicia receitas novas nas fábricas: isso continua sendo com você. Salário adiantado por '+fmtLongo(TRA_SEG)+'.</p>'+
     (traAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.tratador.fimTs-Date.now())/1000))+'</b> • já recolheu <b>'+(estado.tratador.col||0)+'</b> produções</p>':'')+
     pausaBtn('trat')+'<button class="grande" id="bTra" style="margin-top:6px">🧑‍🔧 '+(traAtivo()?'Renovar':'Contratar')+' tratador ('+salTra().toLocaleString('pt-BR')+' 🪙)</button>'+
-    '<h3>📦 Armazenista <small>(cuida do celeiro)</small></h3>'+
+    '<h3 class="hEq">'+I3('ico-armazenista.webp','📦','ie')+'Armazenista <small>(cuida do celeiro)</small></h3>'+
     '<p style="font-size:13px">Organiza o estoque e abre espaço: <b>celeiro +150</b> enquanto estiver contratado. Quem tem muita colheita (capataz) enche o celeiro menos vezes. Pago em <b>joias</b>, por '+fmtLongo(ARM_SEG)+'.</p>'+
     (armazAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.armaz.fimTs-Date.now())/1000))+'</b> • celeiro agora '+totalEstoque()+'/'+capEstoque()+'</p>':'')+
     pausaBtn('arm')+'<button class="grande" id="bArm" style="margin-top:6px;background:#7a5cc8">📦 '+(armazAtivo()?'Renovar':'Contratar')+' armazenista ('+ARM_JOIAS+' 💎)</button>'+
-    '<h3>🧪 Aplicador <small>(adubo e defensivo)</small></h3>'+
+    '<h3 class="hEq">'+I3('ico-aplicador.webp','🧪','ie')+'Aplicador <small>(adubo e defensivo)</small></h3>'+
     '<p style="font-size:13px">Passa sozinho o <b>defensivo</b> nos canteiros com praga e o <b>adubo</b> onde o solo está abaixo de 70%, gastando o seu depósito de insumos (confira se há estoque!). Salário adiantado por '+fmtLongo(APL_SEG)+'.</p>'+
     (aplAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.aplic.fimTs-Date.now())/1000))+'</b> • já fez <b>'+(estado.aplic.col||0)+'</b> aplicações</p>':'')+
     pausaBtn('apl')+'<button class="grande" id="bApl" style="margin-top:6px">🧪 '+(aplAtivo()?'Renovar':'Contratar')+' aplicador ('+salApl().toLocaleString('pt-BR')+' 🪙)</button>'+
-    '<h3>🩺 Veterinário <small>(animais dos pastos)</small></h3>'+
+    '<h3 class="hEq">'+I3('ico-veterinario.webp','🩺','ie')+'Veterinário <small>(animais dos pastos)</small></h3>'+
     '<p style="font-size:13px">Cura os animais doentes e vacina os pastos sozinho. Precisa da <b>Clínica Veterinária</b>'+(estado.comprados.clinica?' (você já tem)':' (compre na loja)')+'. Salário adiantado por '+fmtLongo(VET_SEG)+'.</p>'+
     (vetAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.vet.fimTs-Date.now())/1000))+'</b> • <b>'+(estado.vet.col||0)+'</b> atendimentos</p>':'')+
     pausaBtn('vet')+(estado.comprados.clinica?'<button class="grande" id="bVet" style="margin-top:6px">🩺 '+(vetAtivo()?'Renovar':'Contratar')+' veterinário ('+salVet().toLocaleString('pt-BR')+' 🪙)</button>':'<button class="grande" id="bVet" style="margin-top:6px;background:#d9c9a0;color:#7a5a20">🔒 Compre a Clínica Veterinária na loja (nível 6) para contratar</button>')+
@@ -2179,7 +2180,7 @@ function abrirEquipe(){
       '<button data-col="'+L.id+'" data-rep="0" '+(pr?'':'disabled')+'>Colher ('+Math.round(EMP_PCT*100)+'%)</button><button data-col="'+L.id+'" data-rep="1" '+(pr?'':'disabled')+'>Colher e replantar ('+Math.round(EMP_PCT_REP*100)+'%)</button></div>';
   });
   h+='<p style="font-size:12px;margin-top:8px;color:#7a4a10">💡 Mão de obra é um <b>custo</b>: só vale a pena quando o que a ajuda rende é maior do que ela custa. Fazer você mesmo sai de graça, mas leva tempo.</p>';
-  abrirModal('👷 Equipe da fazenda',h);
+  abrirModal(I3('ico-equipe.webp','👷','ib')+' Equipe da fazenda',h);
   const B=$('mbody');
   const bc=$('bCap');if(bc)bc.onclick=contratarCapataz;
   B.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>alternarPausa(b.dataset.pz));
@@ -2262,7 +2263,7 @@ let quiz=null;
 function abrirEscola(){
   modalAtual='escola';
   const r=Math.ceil((estado.escolaFim-Date.now())/1000);
-  if(r>0){abrirModal('📚 Escola Financeira','<div style="text-align:center"><p>A professora já deu a aula de hoje! 👩‍🏫</p><p style="margin-top:10px">Nova aula em <b>'+fmt(r)+'</b>.</p></div>');return;}
+  if(r>0){abrirModal('📚 Escola Financeira','<div style="text-align:center">'+I3('ico-escolafin.webp','🎓','imp')+'<p>A professora já deu a aula de hoje! 👩‍🏫</p><p style="margin-top:10px">Nova aula em <b>'+fmt(r)+'</b>.</p></div>');return;}
   const qs=PERGUNTAS.slice().sort(()=>Math.random()-.5).slice(0,3).map(p=>{
     const certa=p.o[0],op=p.o.slice().sort(()=>Math.random()-.5);return {q:p.q,op,certa,e:p.e};
   });
@@ -2272,7 +2273,7 @@ function mostrarPergunta(){
   const p=quiz.qs[quiz.i];
   let h='<p style="font-size:13px">Pergunta '+(quiz.i+1)+' de 3</p><p style="font-size:18px;font-weight:900;margin:8px 0 12px">'+p.q+'</p>';
   p.op.forEach((o,k)=>h+='<button class="opq" data-o="'+k+'">'+o+'</button>');
-  abrirModal('📚 Escola Financeira',h);
+  abrirModal(I3('ico-escolafin.webp','📚','ib')+' Escola Financeira',h);
   $('mbody').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
     const ok=p.op[Number(b.dataset.o)]===p.certa;
     if(ok){quiz.ac++;estado.stats.quiz++;somMoeda();}else somErro();
@@ -2927,7 +2928,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 39h';
+const VERSAO_JOGO='22/12 · 40h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
