@@ -204,7 +204,7 @@ body.visita #gearEsq{display:none!important}
 .opq{display:block;width:100%;text-align:left;padding:10px 12px !important;margin:6px 0 !important;font-size:15px}
 .pvila{position:absolute;transform:translate(-50%,-100%);pointer-events:none}.pvila img{display:block}
 .pvila .tx{position:absolute;left:50%;transform:translate(-50%,-50%) rotate(6deg);text-align:center;font-weight:900;color:#5a2e00;line-height:1.05;white-space:nowrap}
-#btnTeste{display:block}
+#btnTeste,#btnZerar{display:block}
 
 .moedaVoa{position:fixed;left:0;top:0;height:30px;width:auto;z-index:70;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));will-change:transform}
 .pill.bate{animation:bate .28s ease-out}
@@ -261,6 +261,7 @@ body.visita #gearEsq{display:none!important}
   </ul>
   <button id="btnGaleria">🖼️ Ver fazendas no nível máximo</button><br>
   <button id="btnTeste">🧪 Ligar modo teste (1.000.000 moedas e joias)</button><br>
+  <button id="btnZerar">🧹 Zerar saldo (moedas, joias e poupança)</button><br>
   <button id="btnKit">🎁 Coletar Kit Iniciante: +500 moedas e +10 joias</button>
   <button id="btnDiario">📅 Prêmio Diário: +300 moedas</button>
   <br>
@@ -2386,10 +2387,10 @@ function montarMenu(){
     mk('img-cesta.webp','','Loja','loja')+
     mk('ico-pedidos.webp','📋','Pedidos','pedidos',estado.nivel<2&&!estado.teste?2:0)+
     mk('img-trofeu1.webp','','Metas','conq',0,missoesProntas()||'')+
-    mk('ico-fazenda.webp','🌾','Fazenda','faz')+mk('ico-equipe.webp','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('ico-sede.webp','🏙️','Sede','sede')+mk('ico-distritos.webp','🏘️','Distritos','dist')+mk('ico-praia.webp','🏖️','Praia','praia')+mk('img-vaca.webp','','Pecuária','pec')+mk('ico-inventario.webp','📦','Inventário','inv',0,(estado.inv||[]).length||'');
+    mk('ico-fazenda.webp','🌾','Fazenda','faz')+mk('ico-equipe.webp','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('ico-sede.webp','🏙️','Sede','sede')+mk('ico-distritos.webp','🏘️','Distritos','dist')+mk('ico-praia.webp','🏖️','Praia','praia')+mk('img-vaca.webp','','Pecuária','pec')+mk('ico-inventario.webp','📦','Inventário','inv',0,(estado.inv||[]).length||'')+mk('ico-ajuda.webp','❓','Ajuda','ajuda');
   M.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
     const f=b.dataset.f;
-    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='inv')abrirInventario();else if(f==='praia')irPara(68,30,.7);else if(f==='pec')irPara(29,96,.55);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
+    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='inv')abrirInventario();else if(f==='ajuda')abrirAjuda();else if(f==='praia')irPara(68,30,.7);else if(f==='pec')irPara(29,96,.55);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
   });
 }
 
@@ -2415,7 +2416,8 @@ setInterval(()=>{
 
 $('btnGaleria').onclick=()=>{$('painel').style.display='none';abrirGaleria(0);};
 $('btnTeste').onclick=()=>alternarTeste(!estado.teste);
-if(!/[?&]teste=1/.test(location.search)&&!estado.teste)$('btnTeste').style.display='none';
+if(!/[?&]teste=1/.test(location.search)&&!estado.teste){$('btnTeste').style.display='none';$('btnZerar').style.display='none';}
+$('btnZerar').onclick=()=>{if(VISITA||VITRINE)return;if(!confirm('Zerar moedas, joias e poupança? Isso não pode ser desfeito.'))return;estado.moedas=0;estado.joias=0;estado.banco={saldo:0,desde:Date.now()};if(estado.real)estado.real={m:0,j:0};salvar();atualizarTopo();mostrar('🧹 Saldo zerado: 0 moedas, 0 joias e poupança vazia.');};
 if(estado.teste)$('btnTeste').textContent='🧪 Modo teste: LIGADO (toque para voltar ao saldo real)';
 
 /* ================= SEDE DE BEBERIBE, DISTRITOS, NEGÓCIOS, INSUMOS, MOEDAS VOANDO ================= */
@@ -2928,7 +2930,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 40h';
+const VERSAO_JOGO='22/12 · 41h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
@@ -3087,6 +3089,211 @@ if(!VITRINE){aplicarCant(estado.cant);cantOK=true;rolarDia();atualizarDots();
   const mA=/[?&]amigo=([A-Za-z0-9]{4,8})/.exec(location.search);if(mA){eu_().social.pendente=mA[1].toUpperCase();salvar();try{history.replaceState(null,'',location.pathname);}catch(e){}}
 }else{estado.nomeOk=true;}
 placaNome();if(VITRINE)montarVitrine();
+</script>
+<script>
+/* ================= AJUDANTE DO JOGO (perguntas e respostas) ================= */
+const AJ_CATS=[['🌱','Plantar e colher','plantar'],['🐛','Solo e pragas','solo'],['🐄','Animais','animais'],['🛒','Loja e inventário','loja'],['💰','Dinheiro e banco','dinheiro'],['👷','Equipe','equipe'],['🏪','Vender e pedidos','vender'],['🏙️','Sede e distritos','sede'],['👫','Amigos','amigos'],['⭐','Níveis e joias','niveis'],['🛠️','Problemas e dicas','problemas']];
+/* [categoria, pergunta, palavras-chave, resposta] */
+const AJ_F=[
+/* ---- começar / plantar ---- */
+['plantar','Como eu planto?','plantar semear semente trigo comecar iniciar cultivar','Escolha uma <b>semente</b> na barra de baixo (por exemplo Trigo) e toque num <b>canteiro vazio</b>. Cada semente custa moedas. Quando o canteiro ficar pronto (✨), use a ferramenta <b>Mão</b> para colher.'],
+['plantar','Como eu colho?','colher colheita mao pronto coletar','Quando a planta termina de crescer o canteiro brilha ✨. Escolha a ferramenta <b>Mão</b> e toque nele. A colheita vai para o <b>celeiro</b>.'],
+['plantar','Como colher todos os canteiros de uma vez?','colher tudo todos botao lote inteiro rapido','Use o botão <b>Colher tudo</b> no fim da barra de baixo: ele colhe todos os canteiros prontos. Para um lote só, ligue o botão <b>Lote todo</b> e toque num canteiro do lote com a Mão.'],
+['plantar','O que é o botão Lote todo?','lote todo botao plantar inteiro regar lote','Com <b>Lote todo: sim</b>, plantar, regar ou colher vale para o lote inteiro com um único toque. Desligado, vale só para o canteiro tocado.'],
+['plantar','Como regar as plantas?','regar agua balde encurtar tempo molhar','Escolha a ferramenta <b>Regar</b> e toque no canteiro. Cada rega gasta 1 💧 de água e <b>diminui o tempo que falta</b> para a colheita.'],
+['plantar','Onde consigo água para regar?','agua conseguir comprar acabou sem agua falta poco ferramentas','Compre água na <b>Loja de Ferramentas</b> (compre o prédio na loja) ou na <b>Agropecuária</b> da Sede. A água enche até 99. Em dias de <b>chuva</b> os canteiros são regados de graça.'],
+['plantar','Qual a água máxima que posso guardar?','agua maximo limite 99 cheia','O máximo é <b>99 💧</b>. Quando está cheia, o jogo avisa "Água cheia!" e não deixa comprar mais.'],
+['plantar','Como arranco uma planta?','arrancar remover tirar cultura errada desfazer','Use a ferramenta <b>Arrancar</b>. Atenção: é <b>sem reembolso</b>, você perde a semente que pagou.'],
+['plantar','Qual cultura rende mais?','melhor cultura lucro rende mais compensa lavanda','Depende do seu tempo. As de ciclo curto (trigo, flores) rendem pouco mas você colhe sempre; as longas (maracujá, lavanda) rendem muito por canteiro, mas demoram dias. Veja a pergunta de cada cultura para comparar custo, tempo e preço.'],
+['plantar','Por que a planta não cresce quando fecho o jogo?','fechar jogo offline tempo cresce fora','As plantas continuam crescendo com o jogo fechado: o relógio usa a hora real. Ao voltar, o que terminou já está pronto para colher.'],
+['plantar','Como mudar a cultura de um lote?','mudar trocar cultura lote outra semente replantar','Colha ou arranque o que está plantado e escolha outra semente. Com <b>Lote todo</b> ligado você troca o lote inteiro de uma vez. Alternar famílias de plantas também protege o solo.'],
+['plantar','O que são as fases da planta (muda, crescendo)?','fase muda crescendo estagio crescimento 1 de 3','Toque numa planta para ver a caixinha: ela mostra a fase (muda, crescendo, pronta), o tempo que falta, o solo e dicas.'],
+['plantar','O que são as plantas da aquaponia (alface, couve, tomate)?','aquaponia alface couve tomate tanque peixe lote Q1 aqua','São culturas do <b>lote da aquaponia</b>, que abre no nível 4. Elas crescem junto com os tanques de peixes e não gastam solo como as demais.'],
+['plantar','Como funciona o trigo?','trigo cultura tempo preco','O trigo é a cultura inicial: custa 10 🪙, cresce em 5 minutos e vende por 18 🪙. Boa para aprender e para ter ração (silo).'],
+/* ---- solo e pragas ---- */
+['solo','O que é o solo (porcentagem verde, amarelo, vermelho)?','solo percentual cor verde amarelo vermelho saude terra','Cada canteiro tem um <b>solo</b> de 0 a 100%. 🟢 70% ou mais é saudável, 🟡 40% a 69% está cansando, 🔴 abaixo de 40% está fraco e atrai pragas. Toque no canteiro para ver.'],
+['solo','Como recupero o solo?','recuperar solo adubo adubar descansar rotacao melhorar terra fraca','Use o <b>Adubo</b> (ferramenta Adubar): ele recupera 35% do solo e ainda corta pela metade o tempo que falta. Alternar as culturas (rotação) também ajuda.'],
+['solo','O que é rotação de culturas?','rotacao alternar familia repetir cultura grao flor raiz fruto folha','Plantas da mesma família esgotam os mesmos nutrientes. Famílias: grãos (trigo, milho), flores (flores, lavanda), raízes (cenoura), frutos (morango, abóbora, maracujá, tomate), folhas (alface, couve). <b>Alterne a família</b> a cada plantio.'],
+['solo','Por que aparece "repetiu grãos: alterne!"?','repetiu graos alterne aviso familia mesma','Você plantou a mesma família da última colheita. O solo cansa e a praga aparece com mais chance. Na próxima vez plante outra família.'],
+['solo','Como funciona o adubo?','adubo adubar fertilizante preco usar','O <b>Adubo</b> custa 45 🪙 na Agropecuária. Com a ferramenta <b>Adubar</b> num canteiro ele corta o tempo que falta pela metade e recupera 35% do solo.'],
+['solo','Onde compro adubo, defensivo e ração?','comprar adubo defensivo racao agropecuaria insumos onde sede','Na <b>Agropecuária de Beberibe</b>, dentro da <b>Sede</b> (menu ⚙️ → Sede). Preços: adubo 45, defensivo 40, ração 35 🪙. Dá para comprar 1, 10 ou 50 de uma vez.'],
+['solo','Quantos insumos posso guardar?','estoque insumos deposito limite 1000 adubo defensivo racao armazenar dias','Adubo, defensivo e ração ficam num <b>depósito próprio de até 1.000 de cada</b>, separado do celeiro. Compre vários para muitos dias, e o balconista não vende esses itens.'],
+['solo','Por que o adubo zera quando chega em 250?','adubo zera 250 estoque bug desconta cada vez','Isso foi corrigido: os insumos têm depósito próprio de 1.000 unidades. O dinheiro só é descontado a cada unidade comprada, nos botões +1, +10 e +50.'],
+['solo','O que fazer quando aparece praga?','praga bicho lagarta apareceu defensivo eliminar socorro','Use a ferramenta <b>Defensivo</b> no canteiro com 🐛. Ela elimina a praga e protege a planta por 4 horas. Sem tratar, a praga pode estragar metade das colheitas.'],
+['solo','Como funciona o defensivo?','defensivo preco 40 protege 4 horas usar','O <b>Defensivo</b> custa 40 🪙 na Agropecuária. Num canteiro com praga ele a elimina e deixa a planta imune por <b>4 horas</b>. A bolinha vermelha no botão mostra quantas pragas existem.'],
+['solo','Existe algum profissional para cuidar das pragas?','profissional cuidar pragas aplicador funcionario automatico defensivo','Sim: o <b>Aplicador</b>, em ⚙️ Equipe. Ele passa sozinho o defensivo nos canteiros com praga e o adubo onde o solo está abaixo de 70%. Ele usa o <b>seu estoque</b>: se o defensivo estiver em 0, ele não consegue trabalhar.'],
+['solo','Por que o aplicador não está tratando as pragas?','aplicador nao trata sem estoque zerado pausado','Confira três coisas: (1) o estoque de <b>defensivo</b> não pode estar em 0 un, (2) o contrato precisa estar ativo, (3) ele não pode estar em <b>pausa</b>.'],
+['solo','Quanto custa o aplicador?','aplicador salario custo contratar pragas','O salário é <b>3.500 + 250 por nível</b> do jogador, pago adiantado por 8 horas de serviço. Pode renovar quando acabar.'],
+['solo','O pulverizador ajuda nas pragas?','pulverizador maquina metade pragas','Sim. O <b>Pulverizador</b> (máquina, nível 7, 5.000 🪙) reduz as pragas pela metade.'],
+['solo','O que é o selo orgânico?','selo organico bonus venda 8 por cento sem defensivo','É um bônus de <b>+8% nas vendas</b>. Para ganhar: colher pelo menos 60 vezes, ter usado defensivo em no máximo 5% das colheitas e manter o solo médio em 75% ou mais. O status aparece no celeiro/mercado.'],
+['solo','O que é a seca?','seca sol laranja atraso lavoura','Depois do nível 3 pode ocorrer uma <b>seca</b>: a tela fica alaranjada por 40 segundos e os canteiros <b>sem rega</b> atrasam 30%. Regar as plantas, ter capataz ou <b>seguro</b> protege a lavoura.'],
+['solo','E quando chove?','chuva chover regar gratis tempo','A <b>chuva</b> rega de graça os canteiros que estão crescendo e encurta o tempo restante. Acontece de vez em quando, sozinha.'],
+/* ---- animais ---- */
+['animais','Como pego o produto dos animais?','pegar produto animal balao leite ovo coletar','Quando aparece o balão <b>pegar!</b> em cima do animal ou da árvore, toque nele. O produto vai para o celeiro. Se o celeiro estiver cheio, venda algo no mercado.'],
+['animais','Por que o animal não produz?','animal nao produz parado espera doente celeiro cheio comprado posicionar inventario','Veja: (1) o item precisa estar <b>colocado</b> na fazenda (se estiver no inventário ainda não produz); (2) o celeiro pode estar cheio; (3) os animais podem estar <b>doentes</b> 🤒; (4) o relógio ⏳ ainda está contando.'],
+['animais','Como faço os animais produzirem mais rápido?','ração acelerar racao animais produzir mais rapido silo','Use <b>ração</b>: toque num animal ou árvore em espera (⏳) e ela corta o tempo que falta pela metade. O <b>Silo</b> (nível 5) transforma milho e trigo em ração.'],
+['animais','O que são os pastos grandes (galpão, vacas, porcos, ovelhas)?','pasto curral galpao vacas porcos ovelhas pecuaria grande 25x25','Na <b>Pecuária</b> você compra grandes áreas pelas placas "à venda": Galpão de galinhas (nível 5), Pasto das vacas (6), Chiqueirão (7) e Pasto das ovelhas (8). Cada uma produz bastante e fica ao lado do trilho do trem.'],
+['animais','Como vou até a Pecuária?','pecuaria ir menu mapa pastos','Abra o menu ⚙️ da esquerda e toque em <b>Pecuária</b>: a câmera vai até a área dos pastos.'],
+['animais','Os animais ficam doentes?','doente doenca animal adoeceu termometro clinica','Sim, de vez em quando os animais dos pastos adoecem 🤒 e <b>param de produzir</b>. Trate na <b>Clínica Veterinária</b> (nível 6) ou contrate o veterinário.'],
+['animais','Para que serve a Clínica Veterinária?','clinica veterinaria curar vacinar cura animais','Cura animais doentes e permite vacinar os pastos. A vacina protege por cerca de 6 horas. Ela custa 4.500 🪙 e abre no nível 6.'],
+['animais','Como contrato o veterinário?','veterinario contratar vet nao acontece clinica salario','Primeiro compre a <b>Clínica Veterinária</b> na loja e <b>coloque-a</b> na fazenda (inventário). Depois, em ⚙️ Equipe, toque em Contratar veterinário: salário 3.000 + 250 por nível, por 8 horas. Ele cura e vacina sozinho.'],
+['animais','Quantas joias o coelhinho dá?','coelhinho coelho sorte joia gema 5 minutos','O <b>Coelhinho da sorte</b> (6 💎, nível 2) dá 1 joia a cada 5 minutos.'],
+['animais','Quantos produtos cada animal dá?','producao animais quantidade tempo galinheiro vaca ovelha cabra','Veja o item na Loja: a descrição mostra a produção (por exemplo, Galinheiro: 3 ovos a cada 45 s; Curral de vacas: 4 leites a cada 60 s).'],
+/* ---- loja ---- */
+['loja','Como compro um item na loja?','comprar loja item compra cesta','Abra a <b>Loja</b> no menu ⚙️. Toque em <b>Comprar</b>: o item vai para o <b>inventário</b> e a loja continua aberta para você comprar mais.'],
+['loja','O que é o inventário?','inventario bau guardar itens comprados posicionar','É onde ficam as compras que ainda não foram colocadas. Abra o <b>Inventário</b> no menu ⚙️, toque no item e escolha <b>Posicionar</b>.'],
+['loja','Como coloco um item comprado na fazenda?','posicionar colocar item fazenda inventario local marcado escolher onde','Abra o <b>Inventário</b>, toque em <b>📍 Posicionar</b> no item. A câmera mostra os <b>locais marcados</b> (elipses verdes) e você toca no local desejado. Só existem locais predefinidos.'],
+['loja','Posso colocar o item em qualquer lugar?','qualquer lugar livre local predefinido slot fixo','Não. Cada tipo de item tem vários <b>locais predefinidos</b> (para tudo ficar organizado e longe dos trilhos). Você escolhe entre os locais livres.'],
+['loja','Comprei e não apareceu na fazenda. Por que?','comprei nao apareceu item sumiu inventario','Itens comprados vão primeiro para o <b>inventário</b>. Abra-o e escolha onde posicionar. Só depois de posicionado ele aparece e funciona.'],
+['loja','Posso mudar um item de lugar depois?','mudar lugar mover item organizar arrastar','No botão <b>↺ Organizar a fazenda</b> (no topo) ligue o <b>modo mover</b> para arrastar árvores e decorações do cenário. Itens da loja ficam em locais predefinidos: escolha um local livre no Inventário.'],
+['loja','Por que um item aparece com cadeado 🔒?','cadeado bloqueado nivel liberar travado','Cada item abre num <b>nível</b> mínimo. Suba de nível colhendo, vendendo e entregando pedidos. O cadeado mostra o nível necessário.'],
+['loja','Qual item vale mais a pena?','melhor item compensa comprar primeiro priorizar','Para vender mais: Supermercado (+15% em todas as vendas) e Caminhão (+5%). Para produzir mais: Trator (plantações 15% mais rápidas) e a Loja de Sementes (sementes 10% mais baratas). Compare custo e retorno.'],
+['loja','Decorações servem para quê?','decoracao decor bonus venda 1 por cento enfeite','Cada decoração dá <b>+1% nas vendas</b> e deixa a fazenda bonita. O bônus total de venda tem um limite.'],
+['loja','O que faz o trator?','trator rapido 15 por cento plantacoes','O <b>Trator</b> (nível 5, 2.000 🪙) faz as plantações crescerem <b>15% mais rápido</b>.'],
+['loja','O que faz a colheitadeira?','colheitadeira dobro colheita chance','A <b>Colheitadeira</b> (nível 8, 6.000 🪙) dá 10% de chance de colheita em dobro.'],
+['loja','O que faz a plantadeira?','plantadeira semente barata 8','A <b>Plantadeira</b> (nível 6, 4.000 🪙) deixa as sementes 8% mais baratas.'],
+['loja','O que é o bônus de venda?','bonus venda percentual maximo super caminhao cofre','É a soma de vantagens que aumenta o preço de tudo o que você vende: Supermercado (+15%), Caminhão (+5%), decorações (+1% cada) e o selo orgânico (+8%). O total tem um teto de 40% (sem contar o selo).'],
+['loja','Como compro mais lotes (terras)?','lote lotes terras comprar expandir placa vende-se aumentar fazenda','Procure as <b>placas VENDE-SE</b> na fazenda e toque nelas. Os lotes maiores abrem em níveis mais altos. O botão laranja <b>Comprar lote</b> no topo mostra o próximo e o preço.'],
+['loja','O que significa "Fazenda completa!"?','fazenda completa comprar lote botao topo acabou lotes','Que você já comprou ou liberou todos os lotes que existem hoje. Novos lotes podem chegar em atualizações.'],
+/* ---- dinheiro e banco ---- */
+['dinheiro','Como ganho moedas?','ganhar moedas dinheiro como conseguir vender mercado','Colha e <b>venda no mercado</b> 🏪 (o trem leva a carga), entregue <b>pedidos</b>, cumpra <b>metas</b> e missões diárias, suba de nível e use o Prêmio Diário. Também dá para vender nas barracas da Sede.'],
+['dinheiro','Como ganho joias 💎?','ganhar joias gemas diamantes como conseguir','Joias vêm da <b>Escola Financeira</b> (respondendo perguntas), de subir de nível (+2 por nível), do <b>Coelhinho da sorte</b>, de pedidos da escola/feira, missões e presentes diários.'],
+['dinheiro','O que é o Kit Iniciante?','kit iniciante presente 500 moedas 10 joias','Um presente único: <b>+500 moedas e +10 joias</b>. Está no painel de informações (botão 🎁 Coletar Kit Iniciante).'],
+['dinheiro','O que é o Prêmio Diário?','premio diario presente sequencia missoes diarias bau','Todo dia há missões novas. A sequência de dias seguidos dá presentes cada vez melhores (até o dia 7), e completar 5 missões abre o 🎁 baú do dia.'],
+['dinheiro','Como funciona a poupança?','poupanca banco rural juros rende depositar guardar','No <b>Banco Rural</b> (nível 3) você deposita moedas que rendem <b>0,05% por minuto</b>. Os juros valem para até um teto que cresce com o nível (5.000 + 1.500 por nível). O que passa do teto fica guardado, mas não rende.'],
+['dinheiro','Por quanto tempo a poupança rende?','poupanca tempo juros 24 horas dia limite renovar','O rendimento acumula por até <b>24 horas</b> de cada vez. Depois, faça um depósito ou saque para o relógio recomeçar e o saldo seguir rendendo.'],
+['dinheiro','Como saco o dinheiro da poupança?','sacar retirar poupanca saque resgatar','Abra o <b>Banco Rural</b>, aba Poupança, e toque em <b>Sacar tudo</b>. Para guardar, use os botões <b>Depositar</b> (50, 100, 500 e, com mais moedas, 5.000 ou metade). O saldo ao vivo aparece na tela.'],
+['dinheiro','O que é o empréstimo?','emprestimo juros divida parcela banco pegar','No Banco, aba <b>Empréstimo</b>, você recebe moedas agora e paga em <b>parcelas com juros</b>. Só se pode ter um por vez. Atrasar gera multa, então só peça se for necessário.'],
+['dinheiro','O que acontece se eu atrasar a parcela?','atraso parcela multa divida juros nao pagar','O banco cobra <b>multa e mais juros</b> e a aba mostra um aviso ⚠️. Pague a parcela assim que puder pelo botão Pagar parcela.'],
+['dinheiro','Para que serve o seguro?','seguro rural imprevisto protege seca prejuizo','O <b>seguro</b> dura 24 horas e custa 40 + 10 por nível. Ele cobre o prejuízo dos <b>imprevistos</b> ⚡ e protege a lavoura da seca.'],
+['dinheiro','O que são imprevistos?','imprevisto prejuizo evento surpresa conserto praga chuva ferramenta animal doente','De vez em quando acontece um imprevisto (praga, telhado, ferramenta quebrada, animal doente) com um prejuízo. Quem tem <b>reserva na poupança</b> ou <b>seguro</b> sofre menos; sem reserva, o banco cobre com empréstimo e juros.'],
+['dinheiro','O que é o Extrato?','extrato entradas saidas gastos para onde foi dinheiro','O 📊 <b>Extrato</b> mostra de onde vieram suas moedas e para onde elas foram: vendas, prêmios, sementes, salários, insumos e mais.'],
+['dinheiro','O que é a meta de poupança?','meta poupanca objetivo guardar 100.000','É um objetivo que você escolhe na aba Poupança do banco (quanto quer juntar). Ao atingir você ganha <b>3 💎 joias e XP</b>. Metas maiores abrem em níveis mais altos.'],
+['dinheiro','Por que meu saldo é tão alto?','saldo alto trilhoes bilhoes moedas modo teste bug','Se aparecem trilhões, provavelmente foi o <b>modo teste</b> ou o juros antigo da poupança, que já foi corrigido. No modo teste existe o botão para zerar o saldo.'],
+['dinheiro','O que é o modo teste?','modo teste 1000000 moedas joias teste=1','Serve para testar o jogo: dá 1.000.000 de moedas e joias e libera tudo. Só aparece abrindo o endereço do jogo com <b>?teste=1</b> no final. Ao desligar, você volta ao saldo real.'],
+['dinheiro','Como zero meu saldo?','zerar saldo moedas zerar dinheiro resetar','No painel de informações (modo teste) existe o botão <b>🧹 Zerar saldo</b>, que zera moedas, joias e poupança depois de uma confirmação.'],
+/* ---- equipe ---- */
+['equipe','Como contrato funcionários?','contratar funcionario equipe capataz ajudante salario','Abra o menu ⚙️ e toque em <b>Equipe</b> (nível 2). Escolha o profissional, veja o que ele faz e toque em Contratar. O salário é pago <b>adiantado</b>, por 8 horas.'],
+['equipe','O que faz o capataz?','capataz fazer plantar regar colher sozinho lotes','O <b>Capataz</b> cuida de todos os lotes: planta onde está vazio, rega, colhe e replanta. Ele trabalha mesmo com o jogo fechado. Salário: 150 + 30 por nível, por 8 horas.'],
+['equipe','O que faz o balconista?','balconista vender automatico mercado reserva bonus','O <b>Balconista</b> vende tudo o que está no celeiro, a cada 10 segundos, com +5% de bônus. Você pode manter 10 de cada produto como reserva para fábricas e pedidos.'],
+['equipe','O que faz o tratador?','tratador animais fabricas recolher automatico','O <b>Tratador</b> recolhe sozinho os produtos dos animais, árvores e colmeias e as receitas prontas das fábricas. Ele não inicia receitas novas.'],
+['equipe','O que faz o armazenista?','armazenista celeiro espaco 150 joias','O <b>Armazenista</b> abre espaço: celeiro <b>+150</b> enquanto estiver contratado. É pago em joias (25 💎 por 8 horas).'],
+['equipe','O que é o ajudante de empreitada?','ajudante empreitada 15 por cento colheita lote','O ajudante colhe um lote que você escolhe e fica com <b>15%</b> do que colher (20% se também replantar). É um custo: só vale a pena se o seu tempo valer mais.'],
+['equipe','Como pauso um funcionário para trabalhar eu mesmo?','pausar pausa funcionario retomar servico salario parado','Em ⚙️ Equipe, toque em <b>Pausar o serviço</b> no profissional. O relógio do salário <b>para</b>, e você trabalha sozinho. Quando quiser, toque em <b>Retomar o serviço</b>.'],
+['equipe','O funcionário trabalha com o jogo fechado?','funcionario offline fechado ausente trabalha fora','Sim. Quando você volta, um aviso resume o que ele fez (colheitas, plantios, vendas) e o salário correspondente.'],
+['equipe','Quanto custa cada funcionário?','custo salario quanto funcionarios tabela','Capataz 150 + 30/nível; Balconista 2.500 + 250/nível; Tratador 4.000 + 300/nível; Aplicador 3.500 + 250/nível; Veterinário 3.000 + 250/nível (moedas, 8 h); Armazenista 25 💎. O valor sobe com o nível.'],
+['equipe','Por que o botão de contratar o veterinário não funciona?','veterinario botao nao acontece nada clinica cadeado','É preciso ter a <b>Clínica Veterinária</b> (nível 6). Sem ela o botão mostra um cadeado cinza com o aviso. Se a clínica estiver no inventário, posicione-a primeiro.'],
+/* ---- vender e pedidos ---- */
+['vender','Como vendo minha colheita?','vender mercado venda colheita trem celeiro','Abra o <b>Mercado</b> 🏪 no menu ⚙️, escolha o produto e venda. O trem leva a carga. O preço considera o seu bônus de venda.'],
+['vender','O celeiro está cheio, e agora?','celeiro cheio espaco estoque limite vender','Venda produtos no Mercado. Para ter mais espaço, compre o <b>Celeiro</b> (+200) ou contrate o <b>armazenista</b> (+150). O espaço base é 120.'],
+['vender','O que são os pedidos?','pedidos encomendas vizinhos entregar recompensa','São encomendas de vizinhos (nível 2). Entregue os produtos pedidos e receba moedas e XP. Abra em ⚙️ → Pedidos.'],
+['vender','O que são os pedidos de escola e feira?','pedido escola feira merenda cidade especial 5','A partir do nível 5 aparecem pedidos especiais: a <b>Merenda da Escola</b> (preço ×1,9 e +3 💎) e a <b>Feira da Cidade</b> (×1,7 e +2 💎). Têm prazo; após entregar ou expirar, o próximo demora uns 5 minutos.'],
+['vender','O que são as metas e medalhas?','metas medalhas missoes trofeu conquistas','Em ⚙️ → <b>Metas</b> há objetivos de longo prazo. Complete e toque para receber a recompensa. A bolinha vermelha mostra quando há alguma pronta.'],
+['vender','O que são as fábricas (padaria, laticínios)?','fabrica padaria laticinios receita transformar produto','Prédios que <b>transformam</b> produtos em outros que valem mais (farinha e ovos viram pães; leite vira queijo e manteiga). Toque no prédio e escolha a receita.'],
+['vender','Por que o preço do produto muda?','preco muda variacao mercado oferta procura dia','Os preços variam conforme o mercado e a procura. Fique de olho nos preços 📈 antes de vender e compare custo e retorno.'],
+/* ---- sede e distritos ---- */
+['sede','O que é a Sede de Beberibe?','sede beberibe cidade feira banca agropecuaria','Uma cidade ao lado da fazenda (menu ⚙️ → Sede). Lá você aluga <b>bancas</b> na feira, compra insumos na <b>Agropecuária</b> e acompanha o caixa dos seus negócios.'],
+['sede','Como funcionam as barracas e lojas?','barraca loja empresa negocio caixa lucro evoluir alugar','Você aluga uma <b>Barraca</b>, abastece com produtos e ela vende sozinha. Com o lucro do caixa evolui para <b>Loja</b> e depois <b>Empresa</b>, que vendem em maior quantidade e preço melhor.'],
+['sede','O que são os distritos?','distritos sucatinga serra felix vender procura','São comunidades (como Sucatinga e Serra do Félix) que compram o produto que estiver em <b>procura</b> no dia. Abra em ⚙️ → Distritos.'],
+['sede','O que é a Praia (Morro Branco)?','praia morro branco falesia turismo ir','Um cantinho da fazenda dedicado a Morro Branco. Toque em <b>Praia</b> no menu ⚙️ e a câmera vai até lá.'],
+/* ---- amigos ---- */
+['amigos','Como adiciono amigos?','amigos adicionar codigo convidar visitar amigo','Abra <b>Amigos</b> no menu da conta (⚙️ direito). Copie seu <b>código</b> e envie a um amigo (ou use Convidar). Ele digita o seu código lá para vocês se conectarem.'],
+['amigos','Onde está o meu código de amigo?','meu codigo amigo hashtag nome id copiar','Ao lado do seu nome, no topo, aparece o código (começa com #). Também aparece na tela de Amigos, com o botão de copiar.'],
+['amigos','Posso visitar a fazenda de um amigo?','visitar fazenda amigo ver regar ajudar','Sim: na lista de Amigos toque em <b>Visitar</b>. Visitar amigos também conta nas missões diárias. Para voltar, use o aviso de retorno à sua fazenda.'],
+['amigos','O que é a vitrine?','vitrine showcase exibir fazenda nivel maximo galeria','É um modo de exibição da fazenda no nível máximo (🖼️ Ver fazendas no nível máximo), só para mostrar, sem salvar nada.'],
+/* ---- níveis ---- */
+['niveis','Como subo de nível?','subir nivel xp experiencia ganhar xp level','Você ganha <b>XP</b> plantando, colhendo, entregando pedidos, vendendo e respondendo a Escola Financeira. A cada nível ganha moedas (60 + 20 por nível) e 2 💎 joias, e novos itens abrem.'],
+['niveis','O que é a Escola Financeira?','escola financeira perguntas aula quiz joias aprender dinheiro','Prédio (nível 2, 300 🪙) com aulas rápidas de 3 perguntas sobre dinheiro. Acertando você ganha 💎 joias e XP. Uma nova aula libera depois de cerca de 1 minuto e meio.'],
+['niveis','Qual o nível máximo?','nivel maximo limite acabar fim ate qual nivel','O jogo continua evoluindo: a loja abre até o nível 8, os lotes até o nível 6, e há metas e produções avançadas. Novas atualizações podem trazer mais.'],
+/* ---- problemas ---- */
+['problemas','Como mudo o zoom do mapa?','zoom aproximar afastar mapa camera mais menos','Use os botões <b>+</b> e <b>−</b> do canto direito (no computador também vale a roda do mouse). O botão com setas volta ao enquadramento padrão. Arraste o mapa para andar.'],
+['problemas','Como ligo ou desligo o som e a música?','som musica volume mudo silenciar audio','No menu ⚙️ há os botões <b>Mudo/Som</b> e <b>Volume</b>, com controle separado para música e efeitos.'],
+['problemas','Onde meu progresso é salvo?','salvar progresso save perder navegador aparelho dados','O jogo salva sozinho no <b>navegador deste aparelho</b>. Limpar os dados do navegador ou trocar de aparelho pode perder o progresso. Amigos e visitas usam a internet, mas a fazenda fica no aparelho.'],
+['problemas','Perdi tudo, o que fazer?','perdi progresso sumiu resetou comecar de novo','Verifique se está no mesmo navegador e endereço de antes: o salvamento fica nele. Se os dados do navegador foram apagados, não é possível recuperar.'],
+['problemas','O toque não responde ou os botões não funcionam.','travou nao responde botao nao funciona erro bug recarregar','Recarregue a página (o progresso fica salvo). Se continuar, avise informando o que estava fazendo. Mensagens de aviso aparecem em cima da tela.'],
+['problemas','Como reinicio o jogo do zero?','reiniciar resetar zerar jogo comecar do zero apagar progresso','O botão <b>Organizar</b> <b>não</b> apaga o progresso. Para recomeçar do zero é preciso limpar os dados do site no navegador (isso apaga tudo deste aparelho, então pense bem). No modo teste, o botão <b>Zerar saldo</b> zera só moedas, joias e poupança.'],
+['problemas','O trem passa dentro dos lotes?','trem trilho linha lote passando atravessa','Os lotes novos ficam ao lado da linha do trem (dois de cada lado), sem invadir os trilhos. Se algo cruzar, avise a posição para ajustarmos.'],
+['problemas','Como começo bem o jogo?','comecar bem dicas iniciante primeiros passos estrategia','1) Plante trigo e flores (rápidos) e venda. 2) Compre Galinheiro e Celeiro. 3) Abra a Escola Financeira para ganhar joias. 4) Compre lotes e use o capataz. 5) Alterne as culturas para manter o solo saudável.']
+];
+/* respostas geradas automaticamente a partir do catálogo e das culturas */
+function ajGerar(){
+  const L=[];
+  try{
+    Object.entries(CULTURAS).forEach(([id,c])=>{
+      const t=c.tempo>=86400?(c.tempo/86400)+' dia(s)':c.tempo>=3600?(c.tempo/3600)+' h':(c.tempo/60)+' min';
+      const luc=c.venda-c.custo;
+      L.push(['plantar','Quanto tempo leva e quanto rende o '+c.nome+'?',id+' '+c.nome+' tempo rende lucro custo preco venda sementes cultura',
+        '<b>'+c.nome+'</b>: semente '+c.custo+' 🪙, cresce em <b>'+t+'</b> e vende por '+c.venda+' 🪙 (lucro de '+luc+' 🪙 por canteiro, sem contar bônus). Família: '+(FAMN[FAM[id]]||'-')+'.'+(c.aqua?' Cultura da aquaponia (lote Q1, nível 4).':'')]);
+    });
+    CAT.forEach(x=>{
+      const m=x.moeda==='j'?'💎':'🪙';
+      L.push(['loja','O que faz e como consigo: '+x.nome+'?',x.id+' '+x.nome+' comprar custo preco nivel onde conseguir como '+(x.desc||''),
+        '<b>'+x.nome+'</b>: '+(x.desc||'item de decoração')+'. Custa <b>'+x.custo.toLocaleString('pt-BR')+' '+m+'</b> e abre no <b>nível '+x.nivel+'</b>.'+(PEC_IDS.includes(x.id)?' Compre pela placa "à venda" na área da Pecuária.':' Compre na Loja, abra o Inventário e posicione num local marcado.')]);
+    });
+  }catch(e){}
+  return L;
+}
+let AJ_TODOS=null;
+function ajNorm(t){return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ');}
+const AJ_STOP=new Set('a o as os um uma de do da dos das no na nos nas em para por com sem que e ou eu meu minha meus minhas se ao aos como onde qual quais quando porque pq tem ter ser fazer faco posso pode voce vc isso esse essa este esta lá la mais muito foi vai vou é'.split(' '));
+function ajToks(t){return ajNorm(t).split(/\s+/).filter(w=>w.length>1&&!AJ_STOP.has(w)).map(w=>w.length>4?w.replace(/(s|es)$/,''):w);}
+function ajIdx(){
+  if(AJ_TODOS)return;
+  AJ_TODOS=AJ_F.concat(ajGerar()).map((e,i)=>({i,cat:e[0],q:e[1],kw:e[2],a:e[3],tq:ajToks(e[1]),tk:ajToks(e[2]),ta:ajToks(e[3].replace(/<[^>]+>/g,' '))}));
+}
+function ajBuscar(txt){
+  ajIdx();const qt=ajToks(txt);if(!qt.length)return [];
+  const frase=ajNorm(txt).trim();
+  const r=AJ_TODOS.map(e=>{
+    let s=0;
+    qt.forEach(w=>{
+      const m=(arr,p)=>{let b=0;arr.forEach(x=>{if(x===w)b=Math.max(b,p);else if(w.length>=4&&(x.startsWith(w)||w.startsWith(x))&&x.length>=4)b=Math.max(b,p*.6);});return b;};
+      s+=m(e.tq,3)+m(e.tk,2.5)+m(e.ta,.6);
+    });
+    if(frase.length>6&&ajNorm(e.q).indexOf(frase)>=0)s+=6;
+    return {e,s};
+  }).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s).slice(0,6);
+  return r.map(x=>x.e);
+}
+function ajLinhaPerg(e){return '<button class="opq ajq" data-aj="'+e.i+'" style="text-align:left">❓ '+e.q+'</button>';}
+function abrirAjuda(txt){
+  ajIdx();modalAtual='ajuda';
+  let h='<p style="font-size:13px;margin-bottom:6px">Digite sua dúvida (ex.: "como regar", "praga", "poupança") e escolha a pergunta que mais se parece com a sua.</p>'+
+    '<div style="display:flex;gap:6px"><input id="ajIn" type="text" maxlength="80" placeholder="Digite sua pergunta…" style="flex:1;padding:10px;border-radius:12px;border:3px solid #b96a1e;font-size:15px;font-family:inherit"><button class="btnMini" id="ajBt" style="margin:0">Buscar</button></div>'+
+    '<div id="ajRes" style="margin-top:8px"></div>';
+  abrirModal(I3('ico-ajuda.webp','❓','ib')+' Ajudante da Fazenda',h);
+  const inp=$('ajIn'),res=$('ajRes');
+  function cats(){
+    let c='<p style="font-size:13px;font-weight:900;margin:6px 0">Ou escolha um assunto:</p><div style="display:flex;flex-wrap:wrap;gap:6px">';
+    AJ_CATS.forEach(k=>c+='<button class="btnMini ajc" data-c="'+k[2]+'" style="margin:0">'+k[0]+' '+k[1]+'</button>');
+    return c+'</div>';
+  }
+  function liga(){
+    res.querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>resp(Number(b.dataset.aj)));
+    res.querySelectorAll('.ajc').forEach(b=>b.onclick=()=>porCat(b.dataset.c));
+    const v=res.querySelector('#ajVolta');if(v)v.onclick=()=>{inp.value='';mostra();};
+  }
+  function mostra(){res.innerHTML=cats();liga();}
+  function porCat(c){
+    const l=AJ_TODOS.filter(e=>e.cat===c),nome=(AJ_CATS.find(k=>k[2]===c)||[])[1]||'';
+    res.innerHTML='<p style="font-size:13px;font-weight:900;margin:6px 0">'+nome+' ('+l.length+' perguntas)</p>'+l.map(ajLinhaPerg).join('')+'<button class="btnMini" id="ajVolta" style="margin-top:8px">⬅ Assuntos</button>';liga();$('mbody').scrollTop=0;
+  }
+  function busca(){
+    const t=inp.value.trim();if(t.length<2){mostra();return;}
+    const r=ajBuscar(t);
+    if(!r.length){res.innerHTML='<p>Não achei uma pergunta parecida. Tente outras palavras (ex.: "regar", "praga", "vender") ou escolha um assunto.</p>'+cats();liga();return;}
+    res.innerHTML='<p style="font-size:13px;font-weight:900;margin:6px 0">Você quis perguntar:</p>'+r.map(ajLinhaPerg).join('')+'<p style="font-size:12px;margin-top:6px;color:#7a4a10">Não é nenhuma? Tente mudar as palavras ou escolha um assunto.</p>'+cats();liga();
+  }
+  function resp(i){
+    const e=AJ_TODOS[i];const rel=ajBuscar(e.q+' '+e.kw).filter(x=>x.i!==i).slice(0,3);
+    res.innerHTML='<div class="card" style="display:block;text-align:left;margin:6px 0"><b>❓ '+e.q+'</b><p style="margin-top:8px;font-size:15px;line-height:1.35">'+e.a+'</p></div>'+
+      (rel.length?'<p style="font-size:13px;font-weight:900;margin:8px 0 4px">Perguntas parecidas:</p>'+rel.map(ajLinhaPerg).join(''):'')+
+      '<button class="btnMini" id="ajVolta" style="margin-top:8px">🔎 Fazer outra pergunta</button>';liga();e3d(res);$('mbody').scrollTop=0;
+  }
+  inp.oninput=busca;inp.onkeydown=ev=>{if(ev.key==='Enter')busca();};$('ajBt').onclick=busca;
+  if(txt){inp.value=txt;busca();}else mostra();
+  setTimeout(()=>{try{inp.focus();}catch(e){}},50);
+}
 </script>
 </body>
 </html>
