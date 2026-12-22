@@ -112,6 +112,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
 .bicho{position:absolute;pointer-events:none;transform:translate(-50%,-92%)}
 .bicho .flip{display:block}
+.bicho.doente img{filter:grayscale(.7) sepia(.4) hue-rotate(60deg)}
+.bicho.doente::after{content:'🤒';position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-size:20px}
+#chuva{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity 1.5s;background:linear-gradient(rgba(40,70,110,.18),rgba(40,70,110,.18)),repeating-linear-gradient(105deg,transparent 0 9px,rgba(200,225,255,.55) 9px 10px);background-size:auto,60px 60px;animation:chover .45s linear infinite}
+#chuva.on{opacity:1}
+@keyframes chover{to{background-position:0 0,-18px 60px}}
 .bicho img{display:block;transform-origin:50% 100%;animation:andarB .5s ease-in-out infinite alternate}
 .bicho.para img{animation:none}
 @keyframes andarB{0%{transform:rotate(-3deg) scaleY(.98)}100%{transform:rotate(3deg) scaleY(1.02) translateY(-2px)}}
@@ -310,7 +315,7 @@ function tickPraga(){
   canteiros.forEach(c=>{
     if(c.estado!=='crescendo'||c.praga||(c.imune||0)>agora||!loteLivre(c.lote)||CULTURAS[c.cultura].aqua)return;
     const S=(estado.solo&&estado.solo[c.col+','+c.lin])||{r:0,t:100};
-    const p=0.004*(1+(100-S.t)/40+S.r*0.5);
+    const p=0.004*(1+(100-S.t)/40+S.r*0.5)*(estado.comprados.pulverizador?0.5:1);
     if(Math.random()<p){c.praga=true;novas++;desenharCanteiro(c);}
   });
   if(novas){mostrar('🐛 Apareceu praga em '+novas+' plantação(ões)! Use o 🧪 Defensivo para salvar a colheita.');montarToolbar();}
@@ -370,7 +375,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},doente:{},vacina:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:true,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -850,8 +855,10 @@ function sorteiaAlvo(b){
 function posBicho(b){
   const q=isoXY(b.c,b.l);b.el.style.left=q.x+'px';b.el.style.top=(q.y+8)+'px';b.el.style.zIndex=zDe(b.c,b.l)+2;
 }
-function passoBichos(dt){
+function passoBichos(dt0){
   _bichos.forEach(b=>{
+    const doe=!!(estado.doente&&estado.doente[b.P.id]);if(doe!==b.doe){b.doe=doe;b.el.classList.toggle('doente',doe);}
+    const dt=doe?dt0*0.3:dt0;
     if(b.pausa>0){b.pausa-=dt;b.el.classList.add('para');return;}
     b.el.classList.remove('para');
     const dc=b.tc-b.c,dl=b.tl-b.l,d=Math.hypot(dc,dl);
@@ -1085,7 +1092,7 @@ function plantarCanteiro(c,cid){
   if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}
   estado.stats.plantar++;desenharCanteiro(c);
 }
-function custoSemente(cid){return Math.round(CULTURAS[cid].custo*(estado.comprados.sementes?0.9:1));}
+function custoSemente(cid){return Math.round(CULTURAS[cid].custo*(estado.comprados.sementes?0.9:1)*(estado.comprados.plantadeira?0.92:1));}
 function montarToolbar(){
   const tb=$('toolbar');tb.innerHTML='';
   const mk=(id,ico,nome,extra='')=>{
@@ -1233,6 +1240,9 @@ const FABRICAS={
   padaria:{nome:'Padaria',rec:[
     {id:'pao',nome:'Pães',ins:{farinha:1,ovo:1},out:{pao:2},t:30},
     {id:'bolo',nome:'Bolo',ins:{farinha:1,ovo:2,leite:1},out:{bolo:1},t:45}]},
+  silo:{nome:'Silo de ração',rec:[
+    {id:'racao1',nome:'Ração de milho',ins:{milho:3},out:{racao:6},t:30},
+    {id:'racao2',nome:'Ração de trigo',ins:{trigo:4},out:{racao:6},t:30}]},
   laticinios:{nome:'Laticínios',rec:[
     {id:'queijo',nome:'Queijo',ins:{leite:3},out:{queijo:1},t:40},
     {id:'manteiga',nome:'Manteiga',ins:{leite:2},out:{manteiga:1},t:30}]}
@@ -1260,6 +1270,12 @@ const CAT=[
   {id:'cabras',tipo:'animal',slot:'slab',nome:'Cabras',img:'img-cabras.webp',w:180,desc:'2 leites de cabra a cada 65s',custo:600,moeda:'m',nivel:3,prod:{item:'leiteCabra',qtd:2,tempo:65}},
   {id:'pomar',tipo:'animal',slot:'slab',nome:'Pomar de macieiras',img:'img-pomar.webp',w:190,desc:'3 maçãs a cada 80s',custo:700,moeda:'m',nivel:3,prod:{item:'maca',qtd:3,tempo:80}},
   {id:'curral',tipo:'animal',slot:'slab',nome:'Curral de vacas',img:'img-curral.webp',w:200,desc:'4 leites a cada 60s',custo:900,moeda:'m',nivel:4,prod:{item:'leite',qtd:4,tempo:60}},
+  {id:'silo',tipo:'predio',slot:'pec',nome:'Silo de ração',img:'img-silo.webp',w:120,desc:'Milho e trigo viram ração (acelera animais)',custo:3500,moeda:'m',nivel:5,fabrica:'silo'},
+  {id:'clinica',tipo:'predio',slot:'pec',nome:'Clínica Veterinária',img:'img-vet.webp',w:150,desc:'Cura e vacina os animais dos pastos',custo:4500,moeda:'m',nivel:6,painel:'vet'},
+  {id:'colheitadeira',tipo:'maq',slot:'maq',nome:'Colheitadeira',img:'img-colheitadeira.webp',w:170,desc:'10% de chance de colheita em dobro',custo:6000,moeda:'m',nivel:8},
+  {id:'pulverizador',tipo:'maq',slot:'maq',nome:'Pulverizador',img:'img-pulverizador.webp',w:160,desc:'Metade das pragas',custo:5000,moeda:'m',nivel:7},
+  {id:'plantadeira',tipo:'maq',slot:'maq',nome:'Plantadeira',img:'img-plantadeira.webp',w:140,desc:'Sementes 8% mais baratas',custo:4000,moeda:'m',nivel:6},
+  {id:'caminhao',tipo:'maq',slot:'maq',nome:'Caminhão de carga',img:'img-caminhao.webp',w:140,desc:'+5% no preço de venda',custo:5500,moeda:'m',nivel:7},
   {id:'galpao',tipo:'animal',slot:'curral',nome:'Galpão de galinhas (20×20)',img:'img-galpao.webp',w:290,desc:'10 galinhas • 10 ovos a cada 40s',custo:5000,moeda:'m',nivel:5,prod:{item:'ovo',qtd:10,tempo:40}},
   {id:'curralVaca',tipo:'animal',slot:'curral',nome:'Pasto das vacas (25×25)',img:'img-vaca.webp',w:120,desc:'6 vacas • 6 leites a cada 45s',custo:6000,moeda:'m',nivel:6,prod:{item:'leite',qtd:6,tempo:45}},
   {id:'curralPorco',tipo:'animal',slot:'curral',nome:'Chiqueirão (25×25)',img:'img-porco.webp',w:100,desc:'6 porcos • 6 adubos orgânicos a cada 50s',custo:7000,moeda:'m',nivel:7,prod:{item:'adubo',qtd:6,tempo:50}},
@@ -1289,12 +1305,15 @@ const CAT=[
 const SLOTS={
   slab:[[3,43],[6.8,43],[10.6,43],[14.4,43],[18.2,43],[24.3,43],[28,43],[31.7,43],[35.4,43]],
   bld:(()=>{const r=[];[47.4,52.4].forEach(l=>[16.5,24.5,12.5,28.5,8.5,32.5].forEach(c=>r.push([c,l])));return r;})(),
+  pec:[[59.5,80],[59.5,90]],
+  maq:[[4.5,41.5],[9.5,41.5],[13,43.3],[27,41.5]],
   curral:[[41,114.5],[14.5,80],[43.5,80],[14.5,109]],
   jardim:[[10.5,47.6],[14.5,47.6],[26.5,47.6],[30.5,47.6],[34.5,47.6],[6,47.6],[13,52.6]],
   pet:[[3.6,11.2],[0.8,11.4],[5.8,16.2],[3.2,17.6],[1.0,20.8],[6,20.6],[0.8,14],[6,8.4],[2.2,7.8],[3.4,13.9],[5.9,19.2],[0.6,18.4],[4.6,8.9],[2.4,19.8]]
 };
 /* cada item da loja tem um lugar fixo, bem espalhado (sem mover) */
 const FIXO_SLOT={
+  silo:['pec',0],clinica:['pec',1],colheitadeira:['maq',0],pulverizador:['maq',1],plantadeira:['maq',2],caminhao:['maq',3],
   galpao:['curral',0],curralVaca:['curral',1],curralPorco:['curral',2],curralCarneiro:['curral',3],
   galinheiro:['slab',0],lago:['slab',1],chiqueiro:['slab',2],cabras:['slab',3],curral:['slab',5],pomar:['slab',7],patolagoa:['slab',8],
   escola:['bld',0],ferramentas:['bld',1],celeiro:['bld',2],banco:['bld',3],padaria:['bld',4],sementes:['bld',5],
@@ -1327,6 +1346,7 @@ function desenharItens(){
   atualizarRotulos();
 }
 function textoRotulo(it){
+  if(it.prod&&estado.doente&&estado.doente[it.id])return ['🤒 doente',false];
   if(it.prod){const t=estado.prontoEm[it.id]||0,r=Math.ceil((t-Date.now())/1000);return r<=0?[icoProd(it.prod.item)+' pegar!',true]:['⏳ '+fmt(r),false];}
   if(it.fabrica){const f=estado.fab[it.fabrica];if(!f)return ['⚙️ produzir',false];const r=Math.ceil((f.fim-Date.now())/1000);return r<=0?['✅ pronto!',true]:['⏳ '+fmt(r),false];}
   return [it.rotulo||'',false];
@@ -1344,7 +1364,7 @@ function acaoItem(it){
   if(it.painel)return abrirPainel(it.painel);
   mostrar(it.msg||it.nome);
 }
-function abrirPainel(p){({mercado:abrirMercado,banco:abrirBanco,escola:abrirEscola,ferramentas:abrirFerramentas})[p]();}
+function abrirPainel(p){({vet:abrirVet,mercado:abrirMercado,banco:abrirBanco,escola:abrirEscola,ferramentas:abrirFerramentas})[p]();}
 
 /* ---- economia ---- */
 function addXP(xp){
@@ -1371,8 +1391,9 @@ function guardar(id,q){
   estado.estoque[id]=(estado.estoque[id]||0)+n;return n;
 }
 function bonusVenda(){
+  const mq=estado.comprados.caminhao?5:0;
   const dec=CAT.filter(c=>c.tipo==='decor'&&estado.comprados[c.id]).length;
-  return Math.min(40,dec+(estado.comprados.super?15:0));
+  return Math.min(40,dec+mq+(estado.comprados.super?15:0));
 }
 function precoVenda(id){return Math.round(PROD[id].v*(1+bonusVenda()/100)*mercMult(id));}
 function colherCanteiro(c,auto){
@@ -1386,6 +1407,7 @@ function colherCanteiro(c,auto){
     if(S.f===fam){S.r++;S.t=Math.max(20,S.t-20);}else{S.r=0;S.t=Math.min(100,S.t+10);}
     S.f=fam;
   }
+  if(!perde&&!extra&&estado.comprados.colheitadeira&&Math.random()<0.1){extra=true;msgQ='🚜 A colheitadeira rendeu colheita em dobro!';}
   if(perde){/* nada vai para o celeiro */}
   else if(!guardar(cid,1)){
     if(!auto){mostrar('📦 Celeiro cheio! Venda no mercado 🏪 ou compre um Celeiro.');return false;}
@@ -1400,6 +1422,7 @@ function colherCanteiro(c,auto){
   return true;
 }
 function coletar(it){
+  if(estado.doente&&estado.doente[it.id]){mostrar('🤒 Os animais estão doentes! Trate na Clínica Veterinária (ou chame o veterinário).');return;}
   const t=estado.prontoEm[it.id]||0;
   if(Date.now()<t){
     if((estado.estoque.racao||0)>0&&!(estado.prontoRacao&&estado.prontoRacao[it.id]===t)){
@@ -1455,7 +1478,7 @@ function abrirMercado(){
 function abrirLoja(){
   modalAtual='loja';
   let h='<p>Moedas: <b>'+estado.moedas.toLocaleString('pt-BR')+'</b> • Joias: <b>'+estado.joias.toLocaleString('pt-BR')+'</b></p>';
-  [['🐄 Animais e plantações','animal'],['🏭 Construções','predio'],['🌸 Decoração (+1% nas vendas cada)','decor']].forEach(([t,tp])=>{
+  [['🐄 Animais e plantações','animal'],['🏭 Construções','predio'],['🚜 Máquinas agrícolas','maq'],['🌸 Decoração (+1% nas vendas cada)','decor']].forEach(([t,tp])=>{
     h+='<h3>'+t+'</h3><div class="grade">';
     CAT.filter(x=>x.tipo===tp).forEach(x=>{
       const tem=estado.comprados[x.id],lock=estado.nivel<x.nivel&&!estado.teste;
@@ -1765,13 +1788,76 @@ function empreitadaColher(L,replantar){
   abrirEquipe();
 }
 /* ---- funcionários do mercado e do celeiro (contrato pelo relógio real, como o capataz) ---- */
+/* ---- veterinária, aplicador e clima ---- */
+const PEN_IDS=['curralVaca','curralPorco','curralCarneiro','galpao'],VET_SEG=28800,APL_SEG=28800,VACINA_MS=6*3600*1000;
+function salVet(){return 3000+250*estado.nivel;}
+function salApl(){return 3500+250*estado.nivel;}
+function vetAtivo(){const k=estado.vet;return !!(k&&!k.pausaTs&&k.fimTs>Date.now());}
+function aplAtivo(){const k=estado.aplic;return !!(k&&!k.pausaTs&&k.fimTs>Date.now());}
+let _tDo=0,_tCl=0;
+function tickDoenca(){
+  if(VISITA||VITRINE)return;const ag=Date.now();if(ag-_tDo<30000)return;_tDo=ag;
+  estado.doente=estado.doente||{};estado.vacina=estado.vacina||{};let mud=false;
+  PEN_IDS.forEach(id=>{
+    if(!estado.comprados[id])return;
+    if(estado.doente[id]){if(ag-estado.doente[id]>1800000){delete estado.doente[id];mud=true;}return;}
+    if((estado.vacina[id]||0)>ag)return;
+    if(Math.random()<0.012){estado.doente[id]=ag;mud=true;const it=CAT.find(c=>c.id===id);mostrar('🤒 '+it.nome.replace(/ \(.*\)/,'')+': os animais adoeceram e pararam de produzir! Trate na Clínica Veterinária.');}
+  });
+  if(mud){salvar();atualizarRotulos();}
+}
+function tickClima(){
+  if(VISITA||VITRINE||(estado.nivel<2&&!estado.teste))return;const ag=Date.now();if(ag-_tCl<30000)return;_tCl=ag;
+  if(Math.random()<0.04)chover();
+}
+function chover(){
+  let el=$('chuva');if(!el){el=document.createElement('div');el.id='chuva';document.body.appendChild(el);}
+  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),25000);
+  let n=0;canteiros.forEach(c=>{if(c.estado==='crescendo'&&c.regas<2){const rest=Math.max(0,c.fim-Date.now()),f=c.regas===0?0.65*0.55:0.55;c.regas=2;c.fim=Date.now()+rest*f;n++;desenharCanteiro(c);}});
+  mostrar('🌧️ Choveu! '+(n?n+' canteiros foram regados de graça.':'A terra agradece.'));try{somAgua();}catch(e){}salvar();
+}
+function curarPen(id){delete estado.doente[id];}
+function vetTrabalha(){
+  estado.doente=estado.doente||{};estado.vacina=estado.vacina||{};let n=0;const ag=Date.now();
+  PEN_IDS.forEach(id=>{if(!estado.comprados[id])return;
+    if(estado.doente[id]){curarPen(id);n++;}
+    if((estado.vacina[id]||0)<=ag){estado.vacina[id]=ag+VACINA_MS;n++;}});
+  if(n){estado.vet.col=(estado.vet.col||0)+n;salvar();atualizarRotulos();}
+}
+function aplicTrabalha(max){
+  let n=0;const ag=Date.now();
+  for(const c of canteiros){
+    if(n>=max)break;if(c.estado!=='crescendo'||!loteLivre(c.lote))continue;
+    if(c.praga&&(estado.estoque.defensivo||0)>0){estado.estoque.defensivo--;c.praga=false;c.imune=ag+4*3600*1000;desenharCanteiro(c);n++;continue;}
+    const S=soloDe(c);
+    if(!c.adubado&&S.t<70&&(estado.estoque.adubo||0)>0){estado.estoque.adubo--;c.adubado=true;S.t=Math.min(100,S.t+35);const rest=Math.max(0,c.fim-ag);c.fim=ag+rest*0.5;desenharCanteiro(c);n++;}
+  }
+  if(n){estado.aplic.col=(estado.aplic.col||0)+n;salvar();montarToolbar();}
+  return n;
+}
+function abrirVet(){
+  if(VISITA){mostrar('👀 Volte para a sua fazenda.');return;}
+  modalAtual='vet';estado.doente=estado.doente||{};estado.vacina=estado.vacina||{};
+  let h='<p>🏥 O veterinário trata os animais dos pastos. <b>Animal doente não produz.</b> A vacina protege por 6 h. Sem tratamento, eles se recuperam sozinhos em 30 min.</p>';
+  const lista=PEN_IDS.filter(id=>estado.comprados[id]);
+  if(!lista.length)h+='<p>Você ainda não tem pastos. Compre um pasto na zona de pecuária (botão Pecuária do menu).</p>';
+  lista.forEach(id=>{
+    const P=PASTOS.find(x=>x.id===id),doe=estado.doente[id],vac=(estado.vacina[id]||0)>Date.now();
+    h+='<div style="margin:6px 0;padding:8px 10px;background:#fff1c7;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>'+P.emoji+' '+P.nome+'</b><br><small>'+(doe?'🤒 Doente':vac?'💉 Vacinado por mais '+fmtLongo(Math.ceil((estado.vacina[id]-Date.now())/1000)):'✅ Saudável')+'</small></div>'+
+      (doe?'<button data-vt="'+id+'">Tratar (120 🪙)</button>':vac?'':'<button data-vc="'+id+'">Vacinar (80 🪙)</button>')+'</div>';
+  });
+  h+='<p style="font-size:12px;color:#7a4a10">💡 Na aba Equipe você pode contratar um <b>veterinário</b> que trata e vacina sozinho.</p>';
+  abrirModal('🏥 Clínica Veterinária',h);e3d($('mbody'));
+  $('mbody').querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{if(estado.moedas<120){mostrar('🪙 Moedas insuficientes.');return;}estado.moedas-=120;ex('mao',120);curarPen(b.dataset.vt);somMoeda();salvar();atualizarTopo();atualizarRotulos();abrirVet();mostrar('💊 Animais curados!');});
+  $('mbody').querySelectorAll('[data-vc]').forEach(b=>b.onclick=()=>{if(estado.moedas<80){mostrar('🪙 Moedas insuficientes.');return;}estado.moedas-=80;ex('mao',80);estado.vacina[b.dataset.vc]=Date.now()+VACINA_MS;somMoeda();salvar();atualizarTopo();abrirVet();mostrar('💉 Vacinados por 6 h!');});
+}
 const BAL_SEG=28800,ARM_SEG=28800,ARM_JOIAS=25,RESERVA_BAL=10;
 const TRA_SEG=28800;
 function salTra(){return 4000+300*estado.nivel;}
 function traAtivo(){const k=estado.tratador;return !!(k&&!k.pausaTs&&k.fimTs>Date.now());}
 function salBal(){return 2500+250*estado.nivel;}
 function balAtivo(){const k=estado.balcao;return !!(k&&!k.pausaTs&&k.fimTs>Date.now());}
-const PZ={cap:'capataz',bal:'balcao',trat:'tratador',arm:'armaz'};
+const PZ={cap:'capataz',bal:'balcao',trat:'tratador',arm:'armaz',vet:'vet',apl:'aplic'};
 function retomarK(k){if(!k||!k.pausaTs)return;const a=Date.now();k.fimTs+=a-k.pausaTs;k.pausaTs=0;k.ult=a;k._t=0;}
 function alternarPausa(t){const k=estado[PZ[t]];if(!vivo(k))return;if(k.pausaTs){retomarK(k);mostrar('▶️ Serviço retomado: o relógio do salário voltou a correr.');}else{k.pausaTs=Date.now();mostrar('⏸️ Serviço pausado. Agora o trabalho é com você! O salário não corre enquanto estiver pausado.');}salvar();atualizarTopo();abrirEquipe();}
 function pausaBtn(t){const k=estado[PZ[t]];if(!vivo(k))return '';const rest=Math.ceil((k.fimTs-(k.pausaTs||Date.now()))/1000);
@@ -1788,6 +1874,17 @@ function contratar(tipo){
     estado.moedas-=c;ex('mao',c);const k=estado.tratador;
     if(k&&vivo(k)){retomarK(k);k.fimTs+=TRA_SEG*1000;}else estado.tratador={fimTs:agora+TRA_SEG*1000,ult:agora,col:0};
     mostrar('🧑‍🔧 Tratador contratado por mais '+fmtLongo(TRA_SEG)+'.');
+  }else if(tipo==='vet'){
+    if(!estado.comprados.clinica){mostrar('🏥 Compre a Clínica Veterinária na loja primeiro.');return;}
+    const c=salVet();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o veterinário custa '+c.toLocaleString('pt-BR')+'.');return;}
+    estado.moedas-=c;ex('mao',c);const k=estado.vet;
+    if(k&&vivo(k)){retomarK(k);k.fimTs+=VET_SEG*1000;}else estado.vet={fimTs:agora+VET_SEG*1000,ult:agora,col:0};
+    mostrar('🩺 Veterinário contratado por mais '+fmtLongo(VET_SEG)+'.');
+  }else if(tipo==='apl'){
+    const c=salApl();if(estado.moedas<c){mostrar('🪙 Moedas insuficientes: o aplicador custa '+c.toLocaleString('pt-BR')+'.');return;}
+    estado.moedas-=c;ex('mao',c);const k=estado.aplic;
+    if(k&&vivo(k)){retomarK(k);k.fimTs+=APL_SEG*1000;}else estado.aplic={fimTs:agora+APL_SEG*1000,ult:agora,col:0};
+    mostrar('🧪 Aplicador contratado por mais '+fmtLongo(APL_SEG)+'.');
   }else{
     if(estado.joias<ARM_JOIAS){mostrar('💎 Joias insuficientes: o armazenista custa '+ARM_JOIAS+' 💎.');return;}
     estado.joias-=ARM_JOIAS;const k=estado.armaz;
@@ -1813,6 +1910,7 @@ function tratadorTrabalha(ate){
   const k=estado.tratador;if(!k)return 0;let n=0;
   todosItens().forEach(it=>{
     if(it.prod){
+      if(estado.doente&&estado.doente[it.id])return;
       const p=it.prod,ms=p.tempo*1000,t=estado.prontoEm[it.id]||0;
       if(t>ate)return;
       const ciclos=t<=0?1:Math.min(30,Math.floor((ate-t)/ms)+1);let ok=0;
@@ -1844,6 +1942,17 @@ function trabalhoEquipe(){
   if(tr&&!tr.pausaTs){
     if(!tr._t||agora-tr._t>=5000){tr._t=agora;const ate=Math.min(agora,tr.fimTs);if(tratadorTrabalha(ate)){salvar();atualizarTopo();atualizarRotulos();}}
     if(agora>=tr.fimTs){estado.tratador=null;salvar();mostrar('🧑‍🔧 O contrato do tratador terminou. Ele recolheu '+(tr.col||0)+' produções.');}
+  }
+  const vt=estado.vet;
+  if(vt&&!vt.pausaTs){
+    if(!vt._t||agora-vt._t>=5000){vt._t=agora;if(agora<vt.fimTs)vetTrabalha();}
+    if(agora>=vt.fimTs){estado.vet=null;salvar();mostrar('🩺 O contrato do veterinário terminou. Ele fez '+(vt.col||0)+' atendimentos.');}
+  }
+  const ap=estado.aplic;
+  if(ap&&!ap.pausaTs){
+    const gap=ap._t?agora-ap._t:0;
+    if(!ap._t||gap>=4000){ap._t=agora;if(agora<ap.fimTs)aplicTrabalha(gap>30000?80:6);}
+    if(agora>=ap.fimTs){estado.aplic=null;salvar();mostrar('🧪 O contrato do aplicador terminou. Ele fez '+(ap.col||0)+' aplicações.');}
   }
   const a=estado.armaz;
   if(a&&!a.pausaTs&&agora>=a.fimTs){estado.armaz=null;salvar();atualizarTopo();mostrar('📦 O contrato do armazenista terminou: o celeiro voltou ao tamanho normal.');}
@@ -1965,6 +2074,14 @@ function abrirEquipe(){
     '<p style="font-size:13px">Organiza o estoque e abre espaço: <b>celeiro +150</b> enquanto estiver contratado. Quem tem muita colheita (capataz) enche o celeiro menos vezes. Pago em <b>joias</b>, por '+fmtLongo(ARM_SEG)+'.</p>'+
     (armazAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.armaz.fimTs-Date.now())/1000))+'</b> • celeiro agora '+totalEstoque()+'/'+capEstoque()+'</p>':'')+
     pausaBtn('arm')+'<button class="grande" id="bArm" style="margin-top:6px;background:#7a5cc8">📦 '+(armazAtivo()?'Renovar':'Contratar')+' armazenista ('+ARM_JOIAS+' 💎)</button>'+
+    '<h3>🧪 Aplicador <small>(adubo e defensivo)</small></h3>'+
+    '<p style="font-size:13px">Passa sozinho o <b>defensivo</b> nos canteiros com praga e o <b>adubo</b> onde o solo está abaixo de 70%, gastando o seu depósito de insumos (confira se há estoque!). Salário adiantado por '+fmtLongo(APL_SEG)+'.</p>'+
+    (aplAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.aplic.fimTs-Date.now())/1000))+'</b> • já fez <b>'+(estado.aplic.col||0)+'</b> aplicações</p>':'')+
+    pausaBtn('apl')+'<button class="grande" id="bApl" style="margin-top:6px">🧪 '+(aplAtivo()?'Renovar':'Contratar')+' aplicador ('+salApl().toLocaleString('pt-BR')+' 🪙)</button>'+
+    '<h3>🩺 Veterinário <small>(animais dos pastos)</small></h3>'+
+    '<p style="font-size:13px">Cura os animais doentes e vacina os pastos sozinho. Precisa da <b>Clínica Veterinária</b>'+(estado.comprados.clinica?' (você já tem)':' (compre na loja)')+'. Salário adiantado por '+fmtLongo(VET_SEG)+'.</p>'+
+    (vetAtivo()?'<p>✅ Trabalhando: restam <b>'+fmtLongo(Math.ceil((estado.vet.fimTs-Date.now())/1000))+'</b> • <b>'+(estado.vet.col||0)+'</b> atendimentos</p>':'')+
+    pausaBtn('vet')+'<button class="grande" id="bVet" style="margin-top:6px">🩺 '+(vetAtivo()?'Renovar':'Contratar')+' veterinário ('+salVet().toLocaleString('pt-BR')+' 🪙)</button>'+
     '<h3>🧑‍🌾 Ajudante <small>(empreitada)</small></h3>'+
     '<p style="font-size:13px">Paga só pelo serviço combinado. O valor é <b>descontado da colheita</b>: o ajudante fica com '+Math.round(EMP_PCT*100)+'% do que colher (ou '+Math.round(EMP_PCT_REP*100)+'% se também <b>replantar</b> o lote, e as sementes saem do seu bolso).</p>';
   const lotes=LOTES.filter(L=>loteLivre(L));
@@ -1978,7 +2095,7 @@ function abrirEquipe(){
   const B=$('mbody');
   const bc=$('bCap');if(bc)bc.onclick=contratarCapataz;
   B.querySelectorAll('[data-pz]').forEach(b=>b.onclick=()=>alternarPausa(b.dataset.pz));
-  $('ckRes').onchange=e=>{estado.balReserva=e.target.checked;salvar();};$('bBal').onclick=()=>contratar('bal');$('bTra').onclick=()=>contratar('trat');$('bArm').onclick=()=>contratar('arm');
+  $('ckRes').onchange=e=>{estado.balReserva=e.target.checked;salvar();};$('bBal').onclick=()=>contratar('bal');$('bTra').onclick=()=>contratar('trat');$('bArm').onclick=()=>contratar('arm');$('bApl').onclick=()=>contratar('apl');$('bVet').onclick=()=>contratar('vet');
   B.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>empreitadaColher(LOTES.find(L=>L.id===b.dataset.col),b.dataset.rep==='1'));
 }
 
@@ -2172,7 +2289,7 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
-  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();trabalhoEquipe();tickPraga();}catch(e){}
+  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();trabalhoEquipe();tickPraga();tickDoenca();tickClima();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
@@ -2696,7 +2813,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 33h';
+const VERSAO_JOGO='22/12 · 34h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
