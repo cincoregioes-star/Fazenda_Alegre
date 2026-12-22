@@ -81,3 +81,8 @@ Arte 3D gerada com Flow. Fonte Dancing Script (licença SIL OFL). Jogo e projeto
 | Morango | 12 h | | | |
 
 Regar encurta o tempo. Ao passar o mouse ou tocar num canteiro, o jogo mostra por 3 segundos o nome da cultura, a fase e quanto falta para colher.
+
+## Solo, rotação e pragas
+- Cada canteiro tem a saúde do solo (0–100%). Colher a mesma família (grãos, flores, raízes, frutos, folhas) em sequência gasta 20% do solo; alternar a família recupera 10% e dá chance de colheita em dobro.
+- Solo abaixo de 50% pode perder a colheita. 🌱 Adubar recupera 35%.
+- 🐛 Pragas surgem (mais em solo fraco ou monocultura) e estragam metade das colheitas. 🧪 Defensivo (Agropecuária) elimina e protege por 4 h.

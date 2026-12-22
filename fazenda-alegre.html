@@ -97,6 +97,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#63c93e;font-family:
 .tile{pointer-events:none}
 .tile .hit{position:absolute;inset:0;pointer-events:auto;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);z-index:6;cursor:pointer}
 .tile img.base{position:absolute;left:50%;top:9px;width:76px;transform:translateX(-50%);pointer-events:none;-webkit-user-drag:none}
+.pragaIco{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:22px;z-index:5;pointer-events:none;text-shadow:0 0 3px #fff,0 0 6px #fff;animation:pulsoDot 1s ease-in-out infinite}
+.tile img.terra.cansado{filter:saturate(.45) brightness(1.3) sepia(.35)}
+.tile img.terra.cansado.molhado{filter:saturate(.5) brightness(.85) sepia(.3)}
 .tile img.terra.molhado{filter:brightness(.62) saturate(1.1)}
 .pessoa{position:absolute;pointer-events:none;transform:translate(-50%,-100%);transition:opacity .25s}
 .pessoa .flip{display:block}
@@ -267,6 +270,37 @@ const CULTURAS={
   couve:{nome:'Couve',ico:'🥦',custo:22,tempo:28800,venda:95,xp:26,aqua:true},
   tomate:{nome:'Tomate',ico:'🍅',custo:26,tempo:86400,venda:230,xp:62,aqua:true}
 };
+/* ---- solo, rotação de culturas e pragas ---- */
+const FAM={trigo:'grao',milho:'grao',flores:'flor',lavanda:'flor',cenoura:'raiz',morango:'fruto',abobora:'fruto',maracuja:'fruto',tomate:'fruto',alface:'folha',couve:'folha'};
+const FAMN={grao:'grãos',flor:'flores',raiz:'raízes',fruto:'frutos',folha:'folhas'};
+function soloT(c){const S=estado.solo&&estado.solo[c.col+','+c.lin];return S?S.t:100;}
+function soloDe(c){estado.solo=estado.solo||{};const k=c.col+','+c.lin;return estado.solo[k]||(estado.solo[k]={f:'',r:0,t:100});}
+function linhaSolo(c){
+  const S=(estado.solo&&estado.solo[c.col+','+c.lin])||{f:'',r:0,t:100},t=Math.round(S.t);
+  const cor=t>=70?'🟢':t>=40?'🟡':'🔴';
+  let h=cor+' Solo '+t+'%';
+  if(c.cultura&&S.f&&FAM[c.cultura]===S.f)h+=' • ⚠️ repetiu '+FAMN[S.f]+': alterne!';
+  else if(S.f&&c.cultura&&!CULTURAS[c.cultura].aqua)h+=' • ♻️ rotação ok';
+  return h;
+}
+function avisoRot(c){
+  if(_emLote||calar||!c.cultura||CULTURAS[c.cultura].aqua)return;
+  const S=estado.solo&&estado.solo[c.col+','+c.lin];
+  if(S&&S.f&&S.f===FAM[c.cultura])setTimeout(()=>mostrar('⚠️ Mesma família da última colheita ('+FAMN[S.f]+'): o solo cansa e dá praga. Alterne a cultura!'),90);
+}
+let _tPr=0;
+function tickPraga(){
+  if(VISITA||VITRINE||(estado.nivel<3&&!estado.teste))return;
+  const agora=Date.now();if(agora-_tPr<30000)return;_tPr=agora;
+  let novas=0;
+  canteiros.forEach(c=>{
+    if(c.estado!=='crescendo'||c.praga||(c.imune||0)>agora||!loteLivre(c.lote)||CULTURAS[c.cultura].aqua)return;
+    const S=(estado.solo&&estado.solo[c.col+','+c.lin])||{r:0,t:100};
+    const p=0.004*(1+(100-S.t)/40+S.r*0.5);
+    if(Math.random()<p){c.praga=true;novas++;desenharCanteiro(c);}
+  });
+  if(novas){mostrar('🐛 Apareceu praga em '+novas+' plantação(ões)! Use o 🧪 Defensivo para salvar a colheita.');montarToolbar();}
+}
 /* tempo de cultivo (segundos): horas para as culturas rápidas, 1 a 3 dias para as lentas. Modo aula: 120x mais rápido */
 function tCult(cid){return CULTURAS[cid].tempo;}
 function fmtLongo(s){s=Math.max(0,Math.round(s));
@@ -303,7 +337,7 @@ const LOTES=[
 const NIV={N1:1,S2:2,S3:2,E2:3,E1:3,S1b:4,S1:4,E3:5,F1:6,Q1:4};LOTES.forEach(L=>L.nivel=NIV[L.id]||1);
 function nivelOk(L){return !!estado.teste||estado.nivel>=L.nivel;}
 
-const ESTADO_NOVO=()=>({moedas:5000,joias:3,agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
+const ESTADO_NOVO=()=>({moedas:5000,joias:3,solo:{},agua:20,nivel:1,xp:0,xpMax:100,ferramenta:'trigo',som:true,modoMover:false,aula:false,dpos:{},kit:false,diarioDia:'',
   stats:{plantar:0,regar:0,colher:0,expandir:0,vendido:0,compras:0,depositos:0,quiz:0,pedidos:0,animal:0,fabrica:0,abastecer:0,ajuda:0,visitas:0,parcelas:0,metas:0,extrato:0},itensFixos:{},lotes:[],
   estoque:{},comprados:{},slots:{},prontoEm:{},fab:{},banco:{saldo:0,desde:Date.now()},pedidos:[],missOk:{},escolaFim:0,negocios:{},distVend:{},tanque:{pronto:0},prontoRacao:{},teste:false,real:null,vol:{musica:.5,efeitos:.5,ambiente:.5},ecoVer:2,posVer:4,emp:null,loteTodo:true,ultCultura:'trigo',capataz:null,extr:{dia:'',hoje:{},total:{}},seg:0,meta:null,ev:{prox:0},nome:'',nomeOk:false,cant:[],diaria:null,social:{id:'',segredo:'',codigo:'',demo:null,pendente:''}});
 /* ?vitrine=1 → fazenda no nível máximo só para tirar prints; nunca grava nem lê o seu jogo salvo */
@@ -596,8 +630,8 @@ function spriteDe(c){
 }
 function desenharCanteiro(c){
   const solo=c.el.querySelector('img.terra');
-  c.el.querySelectorAll('.planta,.tempo,.spr').forEach(el=>el.remove());
-  if(solo)solo.classList.toggle('molhado',c.regas>0);
+  c.el.querySelectorAll('.planta,.tempo,.spr,.pragaIco').forEach(el=>el.remove());
+  if(solo){solo.classList.toggle('molhado',c.regas>0);solo.classList.toggle('cansado',soloT(c)<50);}
   const spr=spriteDe(c);
   c.el.classList.toggle('temSpr',!!spr);
   if(c.estado==='vazio')return;
@@ -610,6 +644,7 @@ function desenharCanteiro(c){
     div.style.fontSize=c.estado==='pronto'?'42px':'24px';
     c.el.appendChild(div);
   }
+  if(c.praga&&c.estado==='crescendo'){const pg=document.createElement('div');pg.className='pragaIco';pg.textContent='🐛';c.el.appendChild(pg);}
   const faltam=Math.max(0,Math.ceil((c.fim-Date.now())/1000));
   if(faltam>0){const t=document.createElement('div');t.className='tempo';t.textContent=fmtCurto(faltam)+(c.regas?' 💧'.repeat(c.regas):'');c.el.appendChild(t);}
 }
@@ -836,13 +871,13 @@ function criarFauna(){
 let _dicaEl=null,_dicaT=0,_dicaI=0,_dicaIdx=-1;
 function textoDica(c){
   if(!c||!loteLivre(c.lote))return null;
-  if(c.estado==='vazio')return '🟫 <b>Canteiro vazio</b><br><small>Escolha uma semente e toque para plantar</small>';
+  if(c.estado==='vazio'){const S=estado.solo&&estado.solo[c.col+','+c.lin];return '🟫 <b>Canteiro vazio</b><br><small>Escolha uma semente e toque para plantar</small>'+(S&&S.f?'<br><small>'+(soloT(c)>=70?'🟢':soloT(c)>=40?'🟡':'🔴')+' Solo '+Math.round(soloT(c))+'% • última: '+FAMN[S.f]+' (alterne!)</small>':'');}
   const cu=CULTURAS[c.cultura],ico=cu.ico;
   if(c.estado==='pronto')return ico+' <b>'+cu.nome+'</b><br>✅ Pronta (fase 3 de 3)<br><small>Toque para colher agora</small>';
   const tot=Math.max(1,c.fim-c.ini),prog=(Date.now()-c.ini)/tot,falta=Math.max(0,(c.fim-Date.now())/1000);
   const fase=prog<0.5?'🌱 Muda (fase 1 de 3)':'🌿 Crescendo (fase 2 de 3)';
   const dica=cu.aqua?'♻️ Água dos peixes: já regado':(c.regas>=2?'💧 Regado 2 vezes':(c.regas?'💧 Regado 1 vez: regue de novo':'💧 Regue para encurtar o tempo'));
-  return ico+' <b>'+cu.nome+'</b><br>'+fase+'<br>⏳ Faltam <b>'+fmtLongo(falta)+'</b><br><small>'+dica+'</small>';
+  return ico+' <b>'+cu.nome+'</b><br>'+fase+'<br>⏳ Faltam <b>'+fmtLongo(falta)+'</b><br><small>'+dica+'</small>'+(c.praga?'<br>🐛 <b>Praga!</b> <small>use o 🧪 Defensivo</small>':'')+(cu.aqua?'':'<br><small>'+linhaSolo(c)+'</small>');
 }
 function mostrarDica(idx,x,y){
   const h=textoDica(canteiros[idx]);if(!h)return;
@@ -870,13 +905,19 @@ function clicarCanteiro(idx){
       mostrar(c.regas===2?'💧💧 Regado 2x! Solo escuro, cresce rápido.':'💧 Regado! Regue mais 1x.');
     }else mostrar('💧 Regue um canteiro crescendo (máx. 2x).');
   }else if(estado.ferramenta==='arrancar'){
-    if(c.estado==='crescendo'){c.estado='vazio';c.cultura=null;c.regas=0;c.adubado=false;desenharCanteiro(c);salvar();if(!_emLote)mostrar('🗑️ Planta arrancada. O canteiro está vazio para plantar outra cultura.');}
+    if(c.estado==='crescendo'){c.estado='vazio';c.cultura=null;c.regas=0;c.adubado=false;c.praga=false;c.imune=0;desenharCanteiro(c);salvar();if(!_emLote)mostrar('🗑️ Planta arrancada. O canteiro está vazio para plantar outra cultura.');}
     else mostrar(c.estado==='pronto'?'✨ Esta já está pronta! Colha com a ✋ Mão antes de trocar.':'🗑️ Só dá para arrancar planta que está crescendo.');
   }else if(estado.ferramenta==='adubo'){
     if(c.estado!=='crescendo'){mostrar('🌱 Aduba só canteiro com planta crescendo.');}
     else if(c.adubado){mostrar('🌱 Esse canteiro já foi adubado.');}
     else if((estado.estoque.adubo||0)<=0){mostrar('🌱 Sem adubo! Compre na Agropecuária (Sede) ou crie no chiqueiro.');}
-    else{estado.estoque.adubo--;c.adubado=true;const rest=Math.max(0,c.fim-Date.now());c.fim=Date.now()+rest*0.5;somAgua();desenharCanteiro(c);montarToolbar();salvar();mostrar('🌱 Adubado! Cresce na metade do tempo.');}
+    else{estado.estoque.adubo--;c.adubado=true;const S=soloDe(c);S.t=Math.min(100,S.t+35);const rest=Math.max(0,c.fim-Date.now());c.fim=Date.now()+rest*0.5;somAgua();desenharCanteiro(c);montarToolbar();salvar();mostrar('🌱 Adubado! Cresce na metade do tempo e o solo se recupera (+35%).');}
+  }else if(estado.ferramenta==='defensivo'){
+    if(c.estado!=='crescendo'){mostrar('🧪 Use o defensivo em planta crescendo.');}
+    else if(CULTURAS[c.cultura].aqua){mostrar('♻️ A aquaponia é limpa: não tem praga.');}
+    else if(!c.praga&&(c.imune||0)>Date.now()){mostrar('🛡️ Esta planta já está protegida.');}
+    else if((estado.estoque.defensivo||0)<=0){mostrar('🧪 Sem defensivo! Compre na Agropecuária (Sede).');}
+    else{estado.estoque.defensivo--;const tinha=c.praga;c.praga=false;c.imune=Date.now()+4*3600*1000;somAgua();desenharCanteiro(c);montarToolbar();salvar();mostrar(tinha?'🧪 Praga eliminada! Protegida por 4 h.':'🛡️ Protegida contra pragas por 4 h.');}
   }else if(estado.ferramenta==='mao'){
     if(c.estado==='pronto'){
       const cid=c.cultura;
@@ -889,15 +930,15 @@ function clicarCanteiro(idx){
     const custo=Math.round(cult.custo*(estado.comprados.sementes?0.9:1));
     if(estado.moedas<custo){mostrar('🪙 Moedas insuficientes.');return;}
     estado.moedas-=custo;ex('plantio',custo);c.estado='crescendo';c.cultura=estado.ferramenta;c.regas=0;c.adubado=false;
-    c.ini=Date.now();c.fim=Date.now()+tCult(estado.ferramenta)*1000*(estado.comprados.trator?0.85:1);if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}estado.stats.plantar++;somPlantar();desenharCanteiro(c);mostrar(cult.aqua?'🌱 '+cult.nome+' plantado! ♻️ A água dos peixes já rega e aduba: cresce mais rápido.':'🌱 '+cult.nome+' plantado!');
+    c.ini=Date.now();c.fim=Date.now()+tCult(estado.ferramenta)*1000*(estado.comprados.trator?0.85:1);if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}estado.stats.plantar++;c.praga=false;c.imune=0;somPlantar();desenharCanteiro(c);avisoRot(c);mostrar(cult.aqua?'🌱 '+cult.nome+' plantado! ♻️ A água dos peixes já rega e aduba: cresce mais rápido.':'🌱 '+cult.nome+' plantado!');
   }
   salvar();atualizarTopo();
 }
 /* ---- modo "lote todo": um toque planta, rega ou colhe o lote inteiro ---- */
 function acaoLote(c){
   const f=estado.ferramenta,lista=canteiros.filter(x=>x.lote===c.lote);
-  const quer=f==='regar'?x=>x.estado==='crescendo'&&x.regas<2:f==='arrancar'?x=>x.estado==='crescendo':f==='mao'?x=>x.estado==='pronto':x=>x.estado==='vazio';
-  const fez=f==='regar'?(x,r)=>x.regas>r.regas:f==='arrancar'?(x,r)=>x.estado==='vazio':f==='mao'?(x,r)=>x.estado==='vazio':(x,r)=>x.estado==='crescendo';
+  const quer=f==='defensivo'?x=>x.estado==='crescendo'&&x.praga:f==='regar'?x=>x.estado==='crescendo'&&x.regas<2:f==='arrancar'?x=>x.estado==='crescendo':f==='mao'?x=>x.estado==='pronto':x=>x.estado==='vazio';
+  const fez=f==='defensivo'?(x,r)=>!x.praga:f==='regar'?(x,r)=>x.regas>r.regas:f==='arrancar'?(x,r)=>x.estado==='vazio':f==='mao'?(x,r)=>x.estado==='vazio':(x,r)=>x.estado==='crescendo';
   if(CULTURAS[f]&&CULTURAS[f].aqua&&!c.lote.aqua){mostrar('♻️ Hortaliças e tomate só crescem na aquaponia, perto dos tanques de peixe.');return;}
   const m0=estado.moedas;let n=0;
   _emLote=true;calar=true;
@@ -908,7 +949,8 @@ function acaoLote(c){
     if(!fez(x,r))break;
     n++;
   }}finally{_emLote=false;calar=false;}
-  if(f==='regar')mostrar(n?'💧 '+n+' canteiros regados no lote!':(estado.agua<=0?'💧 Sem água! Compre água ou colha para ganhar.':'💧 Nada para regar neste lote.'));
+  if(f==='defensivo')mostrar(n?'🧪 '+n+' canteiros tratados no lote!':(lista.some(x=>x.praga)?'🧪 Sem defensivo! Compre na Agropecuária (Sede).':'✅ Nenhuma praga neste lote.'));
+  else if(f==='regar')mostrar(n?'💧 '+n+' canteiros regados no lote!':(estado.agua<=0?'💧 Sem água! Compre água ou colha para ganhar.':'💧 Nada para regar neste lote.'));
   else if(f==='arrancar')mostrar(n?'🗑️ '+n+' plantas arrancadas no lote! Agora escolha outra semente e toque no lote para plantar.':(lista.some(x=>x.estado==='pronto')?'✨ As plantas prontas não são arrancadas: colha com a ✋ Mão.':'🗑️ Nada crescendo neste lote.'));
   else if(f==='mao')mostrar(n?'📦 '+n+' colhidos no lote! Venda no mercado 🏪.':(lista.some(x=>x.estado==='pronto')?'📦 Celeiro cheio! Venda no mercado 🏪.':'✋ Nada pronto neste lote.'));
   else{const g=Math.round(m0-estado.moedas);
@@ -917,7 +959,7 @@ function acaoLote(c){
 }
 function plantarCanteiro(c,cid){
   const cult=CULTURAS[cid];
-  c.estado='crescendo';c.cultura=cid;c.regas=0;c.adubado=false;c.ini=Date.now();
+  c.estado='crescendo';c.cultura=cid;c.regas=0;c.adubado=false;c.praga=false;c.imune=0;c.ini=Date.now();
   c.fim=Date.now()+tCult(cid)*1000*(estado.comprados.trator?0.85:1);
   if(cult.aqua){c.regas=2;c.fim=c.ini+(c.fim-c.ini)*0.7;}
   estado.stats.plantar++;desenharCanteiro(c);
@@ -926,7 +968,7 @@ function custoSemente(cid){return Math.round(CULTURAS[cid].custo*(estado.comprad
 function montarToolbar(){
   const tb=$('toolbar');tb.innerHTML='';
   const mk=(id,ico,nome,extra='')=>{
-    const b=document.createElement('button');b.className='tool'+(estado.ferramenta===id?' sel':'');
+    const b=document.createElement('button');b.className='tool'+(estado.ferramenta===id?' sel':'');b.dataset.t=id;
     b.innerHTML=`<span class="ico">${ico}</span>${nome}${extra?`<br><small>${extra}</small>`:''}`;
     b.onclick=()=>{somClique();estado.ferramenta=id;if(CULTURAS[id]){estado.ultCultura=id;if(!estado.loteTodo&&!_dicaLote){_dicaLote=true;mostrar('💡 Para plantar o lote inteiro com um toque, ligue o botão 🧺 Lote.');}}montarToolbar();salvar();};
     tb.appendChild(b);
@@ -940,6 +982,7 @@ function montarToolbar(){
   mk('regar','💧','Regar');
   mk('arrancar','🗑️','Arrancar','sem reembolso');
   mk('adubo','🌱','Adubar',(estado.estoque.adubo||0)+' un');
+  mk('defensivo','🧪','Defensivo',(estado.estoque.defensivo||0)+' un');
   const col=document.createElement('button');col.className='tool';col.id='btnColherTudo';
   col.innerHTML=`<span class="ico">✨</span>Colher<br><small>tudo</small>`;
   col.onclick=()=>{somClique();let n=0,cheio=false;for(const c of canteiros){if(c.estado==='pronto'){if(!colherCanteiro(c)){cheio=true;break;}n++;}}if(n){somColheita();mostrar('📦 '+n+' colhidos! Venda no mercado 🏪 para ganhar moedas.');}else if(!cheio)mostrar('Nada pronto para colher.');salvar();atualizarTopo();};
@@ -1059,7 +1102,7 @@ const PROD={
   trigo:{n:'Trigo',i:'🌾',v:18},cenoura:{n:'Cenoura',i:'🥕',v:40},flores:{n:'Flores',i:'🌸',v:28},milho:{n:'Milho',i:'🌽',v:100},
   morango:{n:'Morango',i:'🍓',v:150},maracuja:{n:'Maracujá',i:'🍈',v:450},abobora:{n:'Abóbora',i:'🎃',v:260},lavanda:{n:'Lavanda',i:'💜',v:700},peixe:{n:'Peixe (tilápia)',i:'🐟',v:52},alface:{n:'Alface',i:'🥬',v:48},couve:{n:'Couve',i:'🥦',v:62},tomate:{n:'Tomate',i:'🍅',v:90},
   leite:{n:'Leite',i:'🥛',v:30},ovo:{n:'Ovos',i:'🥚',v:16},mel:{n:'Mel',i:'🍯',v:50},laranja:{n:'Laranja',i:'🍊',v:22},coco:{n:'Coco',i:'🥥',v:28},
-  la:{n:'Lã',i:'🧶',v:40},leiteCabra:{n:'Leite de cabra',i:'🐐',v:36},adubo:{n:'Adubo',i:'🌱',v:24},fruta:{n:'Frutas',i:'🍑',v:26},maca:{n:'Maçã',i:'🍎',v:32},
+  la:{n:'Lã',i:'🧶',v:40},leiteCabra:{n:'Leite de cabra',i:'🐐',v:36},adubo:{n:'Adubo',i:'🌱',v:24},defensivo:{n:'Defensivo',i:'🧪',v:22},fruta:{n:'Frutas',i:'🍑',v:26},maca:{n:'Maçã',i:'🍎',v:32},
   farinha:{n:'Farinha',i:'🥣',v:110},fuba:{n:'Fubá',i:'🌽',v:240},pao:{n:'Pão',i:'🥖',v:85},bolo:{n:'Bolo',i:'🍰',v:260},queijo:{n:'Queijo',i:'🧀',v:135},manteiga:{n:'Manteiga',i:'🧈',v:90}
 };
 const FABRICAS={
@@ -1203,14 +1246,27 @@ function bonusVenda(){
 function precoVenda(id){return Math.round(PROD[id].v*(1+bonusVenda()/100)*mercMult(id));}
 function colherCanteiro(c,auto){
   const cid=c.cultura,cult=CULTURAS[cid];
-  if(!guardar(cid,1)){
+  let perde=false,extra=false,msgQ='';
+  if(!cult.aqua){
+    const S=soloDe(c),fam=FAM[cid];
+    if(c.praga&&Math.random()<0.5){perde=true;msgQ='🐛 A praga estragou esta colheita! Use o 🧪 Defensivo na próxima.';}
+    else if(S.t<50&&Math.random()<0.3){perde=true;msgQ='🟥 Solo cansado: a planta nasceu fraca e a colheita se perdeu. Alterne a cultura ou adube!';}
+    else if(S.f&&S.f!==fam&&S.t>=60&&Math.random()<0.3){extra=true;msgQ='♻️ Rotação de culturas: solo rico, colheita em dobro!';}
+    if(S.f===fam){S.r++;S.t=Math.max(20,S.t-20);}else{S.r=0;S.t=Math.min(100,S.t+10);}
+    S.f=fam;
+  }
+  if(perde){/* nada vai para o celeiro */}
+  else if(!guardar(cid,1)){
     if(!auto){mostrar('📦 Celeiro cheio! Venda no mercado 🏪 ou compre um Celeiro.');return false;}
     /* capataz: celeiro cheio → vende o excedente na hora, com 10% de comissão */
     const v=Math.round(precoVenda(cid)*0.9);estado.moedas+=v;ex('venda',v);estado.stats.vendido+=v;
     if(estado.capataz)estado.capataz.vend=(estado.capataz.vend||0)+v;
   }
-  c.estado='vazio';c.regas=0;c.cultura=null;desenharCanteiro(c);estado.stats.colher++;addXP(cult.xp);
-  estado.agua=Math.min(99,estado.agua+1);return true;
+  if(extra)guardar(cid,1);
+  c.estado='vazio';c.regas=0;c.cultura=null;c.praga=false;c.imune=0;desenharCanteiro(c);estado.stats.colher++;addXP(cult.xp);
+  estado.agua=Math.min(99,estado.agua+1);
+  if(msgQ&&!auto&&!_emLote&&!calar)setTimeout(()=>mostrar(msgQ),120);
+  return true;
 }
 function coletar(it){
   const t=estado.prontoEm[it.id]||0;
@@ -1978,11 +2034,12 @@ function alternarTeste(on){
 
 /* ---- ciclo de 1 segundo ---- */
 setInterval(()=>{
-  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();trabalhoEquipe();}catch(e){}
+  try{document.body.classList.toggle('mover',!!estado.modoMover&&!VISITA);checarEmp();checarMeta();checarEvento();atualizarGear();trabalhoCapataz();trabalhoEquipe();tickPraga();}catch(e){}
   atualizarRotulos();
   const sv=document.getElementById('saldoVivo');if(sv&&modalAtual==='banco')sv.textContent=Math.floor(saldoBanco()).toLocaleString('pt-BR');
   if(modalAtual&&modalAtual.indexOf('fab:')===0&&$('modal').style.display==='block'){const fid=modalAtual.slice(4);if(estado.fab[fid]){semSom=true;abrirFabrica(fid);semSom=false;}}
   const sig=missoesProntas()+'|'+Math.min(99,totalEstoque());if(sig!==window._sigMenu){window._sigMenu=sig;montarMenu();}
+  try{const bd=document.querySelector('#toolbar [data-t=defensivo]');if(bd&&!VISITA){const n=canteiros.filter(c=>c.praga&&c.estado==='crescendo').length;let d=bd.querySelector('.dot2');if(!n){if(d)d.remove();}else{if(!d){d=document.createElement('span');d.className='dot2';bd.appendChild(d);}d.textContent=n;}}}catch(e){}
   try{const bc=document.getElementById('btnColherTudo');if(bc&&!VISITA){const n=canteiros.filter(c=>c.estado==='pronto').length;let d=bc.querySelector('.dot2');if(!n){if(d)d.remove();}else{if(!d){d=document.createElement('span');d.className='dot2';bc.appendChild(d);}d.textContent=n;}}}catch(e){}
 },1000);
 
@@ -2222,7 +2279,7 @@ function abrirNegocio(id,sem){
   }
   modalAtual='neg:'+id;
   const T=NEGT[n.nv],tot=cargaTotal(n);
-  const est=Object.keys(estado.estoque).filter(k=>estado.estoque[k]>0&&PROD[k]&&k!=='racao'&&k!=='adubo');
+  const est=Object.keys(estado.estoque).filter(k=>estado.estoque[k]>0&&PROD[k]&&k!=='racao'&&k!=='adubo'&&k!=='defensivo');
   let h='<div id="negTopo"></div>';
   h+='<h3>📦 Abastecer a '+T.nome.toLowerCase()+'</h3>';
   if(!est.length)h+='<p style="font-size:13px">Seu celeiro está sem produtos. Colha, ordenhe… e volte aqui!</p>';
@@ -2306,7 +2363,8 @@ function abrirDistrito(id){
 function abrirAgro(){
   modalAtual='agro';
   let h='<p>🌱 Na Agropecuária de Beberibe você compra <b>insumos</b>: coisas que ajudam a produzir mais rápido. Compare sempre o custo com o ganho!</p><table class="tab">';
-  [['adubo','🌱 Adubo','Use a ferramenta <b>Adubar</b> num canteiro: corta pela metade o tempo que falta.',45],
+  [['adubo','🌱 Adubo','Use a ferramenta <b>Adubar</b> num canteiro: corta pela metade o tempo que falta e recupera 35% do solo.',45],
+   ['defensivo','🧪 Defensivo','Use a ferramenta <b>Defensivo</b> num canteiro com 🐛 praga: elimina a praga e protege por 4 h. Sem isso, a praga estraga metade das colheitas.',40],
    ['racao','🥫 Ração','Toque num animal ou árvore em espera (⏳): corta pela metade o tempo que falta.',35]].forEach(([k,n,d,c])=>{
     h+='<tr><td>'+n+'<br><small>'+d+'</small><br><small>Você tem: <b>'+(estado.estoque[k]||0)+'</b></small></td><td>'+c+' 🪙</td><td><button data-i="'+k+'-1-'+c+'">+1</button><button data-i="'+k+'-5-'+c+'">+5</button></td></tr>';
   });
@@ -2395,10 +2453,10 @@ $('inNomeIntro').addEventListener('input',e=>{const p=e.target.selectionStart,a=
 $('inNomeIntro').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJogar').click();});
 
 /* plantações salvas no jogo */
-function empacotarCant(){return canteiros.filter(c=>c.estado!=='vazio'&&c.cultura).map(c=>[c.col,c.lin,c.cultura,c.estado==='pronto'?1:0,c.ini||0,c.fim||0,c.regas||0,c.adubado?1:0]);}
+function empacotarCant(){return canteiros.filter(c=>c.estado!=='vazio'&&c.cultura).map(c=>[c.col,c.lin,c.cultura,c.estado==='pronto'?1:0,c.ini||0,c.fim||0,c.regas||0,c.adubado?1:0,c.praga?1:0,c.imune||0]);}
 function aplicarCant(lista){
-  const m={};canteiros.forEach(c=>{c.estado='vazio';c.cultura=null;c.regas=0;c.adubado=false;m[c.col+','+c.lin]=c;});
-  (lista||[]).forEach(a=>{const c=m[a[0]+','+a[1]];if(!c||!CULTURAS[a[2]])return;c.cultura=a[2];c.estado=a[3]?'pronto':'crescendo';c.ini=a[4];c.fim=a[5];c.regas=a[6];c.adubado=!!a[7];});
+  const m={};canteiros.forEach(c=>{c.estado='vazio';c.cultura=null;c.regas=0;c.adubado=false;c.praga=false;c.imune=0;m[c.col+','+c.lin]=c;});
+  (lista||[]).forEach(a=>{const c=m[a[0]+','+a[1]];if(!c||!CULTURAS[a[2]])return;c.cultura=a[2];c.estado=a[3]?'pronto':'crescendo';c.ini=a[4];c.fim=a[5];c.regas=a[6];c.adubado=!!a[7];c.praga=!!a[8];c.imune=a[9]||0;});
   canteiros.forEach(c=>desenharCanteiro(c));
 }
 function reconstruirMundo(cant){
@@ -2500,7 +2558,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='21/12 · 29h';
+const VERSAO_JOGO='22/12 · 30h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
