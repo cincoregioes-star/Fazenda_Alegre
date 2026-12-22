@@ -2930,7 +2930,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 41h';
+const VERSAO_JOGO='22/12 · 42h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
