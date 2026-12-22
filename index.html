@@ -674,7 +674,7 @@ function desenharDecoracoes(){
    pv.innerHTML='<img src="img-placa2.webp" style="height:100px" alt=""><div class="tx" style="top:36%;font-size:10px">VILA<br>FINANCEIRA<br>🏗️ Loja</div>';mundo.appendChild(pv);}
 }
 /* ---------- gente andando pelas ruas, entrando e saindo das lojas ---------- */
-const PESSOAS_IMG=['img-pessoa1.webp','img-pessoa2.webp','img-pessoa3.webp','img-pessoa4.webp','img-pessoa5.webp','img-pessoa6.webp','img-pessoa7.webp','img-pessoa8.webp'];
+const PESSOAS_IMG=Array.from({length:16},(_,i)=>'img-pessoa'+(i+1)+'.webp');
 const RUAS_H=[LIN_RUA,LIN_B,LIN_C];
 let _gente=[],_genteTimer=null,_genteOk=[];
 function predioPortas(){
@@ -755,6 +755,7 @@ function iniciarPessoas(){
 function lancarGente(ok){
   if(!ok.length)return;
   const q=Math.min(10,3+Math.floor(predioPortas().length*0.8));
+  ok=ok.slice().sort(()=>Math.random()-0.5);
   for(let i=0;i<q;i++)novaGente(ok[i%ok.length]);
   let ult=Date.now();
   _genteTimer=setInterval(()=>{const a=Date.now();const dt=Math.min(0.3,(a-ult)/1000);ult=a;if(document.hidden)return;passoGente(dt);},60);
@@ -2558,7 +2559,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 30h';
+const VERSAO_JOGO='22/12 · 31h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
