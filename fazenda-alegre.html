@@ -348,12 +348,12 @@ const TILE_W=72, TILE_H=42;
 const COLS=76, COLR=66, LINHAS=136, LIN_VELHA=72, OFFY=840, PRECO_CANT=12; // preço = 12 moedas por canteiro (10x10 = 1.200)
 const LIN_B=49, LIN_C=54, CONEC=[3,37];
 /* ---- Pecuária: pastos de 25×25 blocos e galpão de galinhas (zona nova ao sul da vila) ---- */
-const COL_PEC=29, LIN_PEC1=75, LIN_PEC2=104;
+const COL_PEC=-99, LIN_PEC1=75, LIN_PEC2=103, TREM_FIM=128;
 const PASTOS=[
- {id:'curralVaca',animal:'vaca',c:2,l:77,w:25,h:25,n:6,wpx:88,nome:'Pasto das vacas',emoji:'🐄'},
- {id:'curralPorco',animal:'porco',c:31,l:77,w:25,h:25,n:6,wpx:70,nome:'Chiqueirão',emoji:'🐖'},
- {id:'curralCarneiro',animal:'carneiro',c:2,l:106,w:25,h:25,n:7,wpx:70,nome:'Pasto das ovelhas',emoji:'🐑'},
- {id:'galpao',animal:'galinha',c:31,l:106,w:20,h:20,n:10,wpx:40,nome:'Galpão das galinhas',emoji:'🐔',evita:[36,110,46.5,117]}
+ {id:'curralVaca',animal:'vaca',c:-8,l:77,w:25,h:25,n:18,wpx:88,nome:'Pasto das vacas',emoji:'🐄'},
+ {id:'curralPorco',animal:'porco',c:-8,l:105,w:25,h:25,n:18,wpx:70,nome:'Chiqueirão',emoji:'🐖'},
+ {id:'curralCarneiro',animal:'carneiro',c:23,l:77,w:25,h:25,n:21,wpx:70,nome:'Pasto das ovelhas',emoji:'🐑'},
+ {id:'galpao',animal:'galinha',c:24,l:105,w:20,h:20,n:30,wpx:40,nome:'Galpão das galinhas',emoji:'🐔',evita:[29,109,39.5,116]}
 ];
 const COL_ESTRADA=19, COL_TRILHO=20, LIN_CRUZA=22, LIN_RUA=45, COL_DIST=49, LIN_S1=58, LIN_S2=66;
 const ZOOM_MIN=0.55, ZOOM_MAX=2.5;
@@ -516,11 +516,10 @@ function montarMapa(){
   [LIN_B,LIN_C].forEach(L2=>{for(let c=0;c<=40;c++)celula(c,L2).t='estrada';celula(COL_ESTRADA,L2).t='cruz4';celula(COL_TRILHO,L2).t='passagem';});
   CONEC.forEach(cx=>{for(let l=LIN_RUA;l<=LIN_C;l++)celula(cx,l).t='estrada';[LIN_RUA,LIN_B,LIN_C].forEach(l=>celula(cx,l).t='cruz4');});
   for(let i=0;i<LIN_VELHA;i++)celula(COL_DIST,i).t='estrada';
-  /* zona da pecuária: ruas e pastos */
-  [LIN_PEC1,LIN_PEC2].forEach(L2=>{for(let c=0;c<=60;c++)celula(c,L2).t='estrada';});
-  for(let l=LIN_PEC1;l<=LIN_PEC2+27;l++)celula(COL_PEC,l).t='estrada';
-  celula(COL_ESTRADA,LIN_PEC1).t='cruz4';[LIN_PEC1,LIN_PEC2].forEach(L2=>celula(COL_PEC,L2).t='cruz4');
-  PASTOS.forEach(P=>{for(let l=P.l;l<P.l+P.h;l++)for(let c=P.c;c<P.c+P.w;c++)celula(c,l).t='pasto';});
+  /* zona da pecuária: trilho e estrada seguem pelo meio; 2 pastos de cada lado */
+  for(let i=LIN_VELHA;i<=TREM_FIM+2;i++){celula(COL_ESTRADA,i).t='estrada';celula(COL_TRILHO,i).t='trilho';}
+  [LIN_PEC1,LIN_PEC2].forEach(L2=>{for(let c=0;c<=60;c++)celula(c,L2).t='estrada';celula(COL_ESTRADA,L2).t='cruz4';celula(COL_TRILHO,L2).t='passagem';});
+  PASTOS.forEach(P=>{for(let l=P.l;l<P.l+P.h;l++)for(let c=Math.max(0,P.c);c<P.c+P.w;c++)celula(c,l).t='pasto';});
   [LIN_S1,LIN_S2].forEach(L2=>{for(let c=0;c<COLR;c++)celula(c,L2).t='estrada';celula(COL_ESTRADA,L2).t='cruz4';celula(COL_TRILHO,L2).t='passagem';});
   [LIN_CRUZA,LIN_RUA,LIN_S1,LIN_S2].forEach(L2=>celula(COL_DIST,L2).t='cruz4');
   LOTES.forEach(L=>{
@@ -591,6 +590,12 @@ function criarChao(){
     d.style.cssText=`position:absolute;left:${minX}px;top:${minY+dy}px;width:${maxX-minX}px;height:${maxY-minY}px;clip-path:${poly};z-index:${i-2};pointer-events:none;background:${cor||'radial-gradient(circle at 35% 30%,#86d45a,#72c249 55%,#68b840)'}`;
     mundo.appendChild(d);
   });
+  // extensão do gramado a oeste (zona da pecuária)
+  (()=>{const c0=-11,c1=-1.4,l0=LIN_VELHA,l1=LINHAS+1.5,Q=[isoXY(c0,l0),isoXY(c1,l0),isoXY(c1,l1),isoXY(c0,l1)];
+    const mx=Math.min(...Q.map(p=>p.x)),my=Math.min(...Q.map(p=>p.y)),Mx=Math.max(...Q.map(p=>p.x)),My=Math.max(...Q.map(p=>p.y));
+    const pl='polygon('+Q.map(p=>(p.x-mx)+'px '+(p.y-my)+'px').join(',')+')';
+    [['#7a4a22',26,-2],['#7cc84f',0,-1]].forEach(([cor,dy,z])=>{const d=document.createElement('div');d.className='chao';
+      d.style.cssText=`position:absolute;left:${mx}px;top:${my+dy}px;width:${Mx-mx}px;height:${My-my}px;clip-path:${pl};z-index:${z};pointer-events:none;background:${cor}`;mundo.appendChild(d);});})();
   // faixa de areia e mar (extremidade leste): Morro Branco
   [[66.2,71.2,'sand'],[71.2,COLS+1.5,'sea']].forEach(([c0,c1,k])=>{
     const a0=-1.5,l1=LINHAS+1.5,Q=[isoXY(c0,a0),isoXY(c1,a0),isoXY(c1,l1),isoXY(c0,l1)];
@@ -899,7 +904,7 @@ function posicionarTrem(s){
   const im=$('trem');if(!im)return;
   const q=isoXY(COL_TRILHO+0.05,s);
   im.style.left=q.x+'px';im.style.top=(q.y+TREM_DY)+'px';im.style.zIndex=zDe(COL_TRILHO,s)+1;
-  im.style.display=(s<-14||s>92)?'none':'block';
+  im.style.display=(s<-14||s>TREM_FIM+2)?'none':'block';
 }
 function puffFumaca(){
   const im=$('trem');if(!im||im.style.display==='none')return;
@@ -953,12 +958,12 @@ function venderTrem(amb){
       else{clearInterval(pf);TREM.s=s1;posicionarTrem(TREM.s);
         // 4) some e volta pela outra ponta
         setTimeout(()=>{
-          TREM.s=90;posicionarTrem(TREM.s);
+          TREM.s=TREM_FIM;posicionarTrem(TREM.s);
           const pf2=setInterval(puffFumaca,300);somApito();
-          const ini2=performance.now(),dur2=13000;
+          const ini2=performance.now(),dur2=13000*(TREM_FIM-PARK)/(90-PARK);
           (function volta(now){
             const t2=Math.min(1,(now-ini2)/dur2),e2=1-(1-t2)*(1-t2);
-            TREM.s=90+(PARK-90)*e2;posicionarTrem(TREM.s);
+            TREM.s=TREM_FIM+(PARK-TREM_FIM)*e2;posicionarTrem(TREM.s);
             if(t2<1)requestAnimationFrame(volta);
             else{clearInterval(pf2);TREM.s=PARK;posicionarTrem(PARK);TREM.busy=false;}
           })(performance.now());
@@ -1276,10 +1281,10 @@ const CAT=[
   {id:'pulverizador',tipo:'maq',slot:'maq',nome:'Pulverizador',img:'img-pulverizador.webp',w:160,desc:'Metade das pragas',custo:5000,moeda:'m',nivel:7},
   {id:'plantadeira',tipo:'maq',slot:'maq',nome:'Plantadeira',img:'img-plantadeira.webp',w:140,desc:'Sementes 8% mais baratas',custo:4000,moeda:'m',nivel:6},
   {id:'caminhao',tipo:'maq',slot:'maq',nome:'Caminhão de carga',img:'img-caminhao.webp',w:140,desc:'+5% no preço de venda',custo:5500,moeda:'m',nivel:7},
-  {id:'galpao',tipo:'animal',slot:'curral',nome:'Galpão de galinhas (20×20)',img:'img-galpao.webp',w:290,desc:'10 galinhas • 10 ovos a cada 40s',custo:5000,moeda:'m',nivel:5,prod:{item:'ovo',qtd:10,tempo:40}},
-  {id:'curralVaca',tipo:'animal',slot:'curral',nome:'Pasto das vacas (25×25)',img:'img-vaca.webp',w:120,desc:'6 vacas • 6 leites a cada 45s',custo:6000,moeda:'m',nivel:6,prod:{item:'leite',qtd:6,tempo:45}},
-  {id:'curralPorco',tipo:'animal',slot:'curral',nome:'Chiqueirão (25×25)',img:'img-porco.webp',w:100,desc:'6 porcos • 6 adubos orgânicos a cada 50s',custo:7000,moeda:'m',nivel:7,prod:{item:'adubo',qtd:6,tempo:50}},
-  {id:'curralCarneiro',tipo:'animal',slot:'curral',nome:'Pasto das ovelhas (25×25)',img:'img-carneiro.webp',w:100,desc:'7 ovelhas • 6 lãs a cada 60s',custo:8000,moeda:'m',nivel:8,prod:{item:'la',qtd:6,tempo:60}},
+  {id:'galpao',tipo:'animal',slot:'curral',nome:'Galpão de galinhas (20×20)',img:'img-galpao.webp',w:290,desc:'30 galinhas • 30 ovos a cada 40s',custo:5000,moeda:'m',nivel:5,prod:{item:'ovo',qtd:30,tempo:40}},
+  {id:'curralVaca',tipo:'animal',slot:'curral',nome:'Pasto das vacas (25×25)',img:'img-vaca.webp',w:120,desc:'18 vacas • 18 leites a cada 45s',custo:6000,moeda:'m',nivel:6,prod:{item:'leite',qtd:18,tempo:45}},
+  {id:'curralPorco',tipo:'animal',slot:'curral',nome:'Chiqueirão (25×25)',img:'img-porco.webp',w:100,desc:'18 porcos • 18 adubos orgânicos a cada 50s',custo:7000,moeda:'m',nivel:7,prod:{item:'adubo',qtd:18,tempo:50}},
+  {id:'curralCarneiro',tipo:'animal',slot:'curral',nome:'Pasto das ovelhas (25×25)',img:'img-carneiro.webp',w:100,desc:'21 ovelhas • 18 lãs a cada 60s',custo:8000,moeda:'m',nivel:8,prod:{item:'la',qtd:18,tempo:60}},
   {id:'escola',tipo:'predio',slot:'bld',nome:'Escola Financeira',img:'img-escola.webp',w:210,desc:'Perguntas rápidas: ganhe 💎 joias e XP',custo:300,moeda:'m',nivel:2,painel:'escola',rotulo:'📚 aula'},
   {id:'ferramentas',tipo:'predio',slot:'bld',nome:'Loja de Ferramentas',img:'img-ferramentas.webp',w:210,desc:'Compre água 💧 para regar',custo:400,moeda:'m',nivel:2,painel:'ferramentas',rotulo:'💧 água'},
   {id:'celeiro',tipo:'predio',slot:'bld',nome:'Celeiro',img:'img-celeiro.webp',w:210,desc:'+200 de espaço no estoque',custo:500,moeda:'m',nivel:2,msg:'Celeiro: guarda a sua colheita.',rotulo:'celeiro'},
@@ -1307,7 +1312,7 @@ const SLOTS={
   bld:(()=>{const r=[];[47.4,52.4].forEach(l=>[16.5,24.5,12.5,28.5,8.5,32.5].forEach(c=>r.push([c,l])));return r;})(),
   pec:[[59.5,80],[59.5,90]],
   maq:[[4.5,41.5],[9.5,41.5],[13,43.3],[27,41.5]],
-  curral:[[41,114.5],[14.5,80],[43.5,80],[14.5,109]],
+  curral:[[34,113.5],[4.5,80],[4.5,108],[35.5,80]],
   jardim:[[10.5,47.6],[14.5,47.6],[26.5,47.6],[30.5,47.6],[34.5,47.6],[6,47.6],[13,52.6]],
   pet:[[3.6,11.2],[0.8,11.4],[5.8,16.2],[3.2,17.6],[1.0,20.8],[6,20.6],[0.8,14],[6,8.4],[2.2,7.8],[3.4,13.9],[5.9,19.2],[0.6,18.4],[4.6,8.9],[2.4,19.8]]
 };
@@ -2813,7 +2818,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 34h';
+const VERSAO_JOGO='22/12 · 35h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
