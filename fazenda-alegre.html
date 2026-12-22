@@ -2931,7 +2931,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 43h';
+const VERSAO_JOGO='22/12 · 44h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
@@ -3310,15 +3310,29 @@ const CRIADOR={
     ['🏙️','Participação na revisão do <b>Plano Diretor (PDM) de Beberibe</b>.'],
     ['🎓','Projetos registrados como <b>extensão universitária</b> (UniBF).']
   ],
-  formacao:['3 graduações (2 concluídas e 1 em andamento)','5 pós-graduações (3 concluídas e 2 em andamento)','Atualizado em dezembro de 2026'],
+  formacao:[
+    '<b>Graduação</b> · Geografia (licenciatura) — UniBF · concluída',
+    '<b>Graduação</b> · Gestão Pública (tecnólogo) — UniBF · em andamento',
+    '<b>Graduação</b> · Negócios Imobiliários (tecnólogo) — Estácio',
+    '<b>Pós-graduação</b> · Administração, Coordenação e Supervisão Escolar — UniBF · concluída',
+    '<b>Pós-graduação</b> · Políticas Públicas, Gestão e Serviços Sociais · concluída',
+    '<b>Pós-graduação</b> · Ciências de Dados e Inteligência Artificial · concluída',
+    '<b>Pós-graduação</b> · Gestão do SUAS (Sistema Único de Assistência Social) · em andamento',
+    '<b>Pós-graduação</b> · Direito Administrativo e Gestão Orçamentária e Financeira no Setor Público · em andamento',
+    'Atualizado em dezembro de 2026'
+  ],
   projetos:[
     ['🛡️','Reino do Respeito · Edição Aventura','Jogo de combinar peças com 200 fases sobre respeito, empatia e combate ao bullying.','https://cincoregioes-star.github.io/Reino-do-Respeito-Edicao-Aventura/'],
-    ['📖','Álbum Combate ao Bullying e ao Cyberbullying','Álbum digital com aulas, quizzes e figurinhas para trabalhar a cultura de paz na escola.','https://cincoregioes-star.github.io/album-reino-do-respeito/'],
+    ['📖','Reino do Respeito · Álbum Combate ao Bullying','Álbum digital com 50 figurinhas, jogo, quizzes e painel do professor. Piloto aprovado pela Secretaria de Educação de Beberibe.','https://cincoregioes-star.github.io/album-reino-do-respeito/'],
+    ['🧭','Guardiões de Beberibe','Jogo educativo sobre lugares, escolas e personagens de Beberibe, com 200 fases.','https://cincoregioes-star.github.io/guardioes-de-beberibe/'],
+    ['📝','Simulados Combate ao Bullying','5 simulados gratuitos sobre bullying e cyberbullying, com respostas comentadas.','https://cincoregioes-star.github.io/simulados-combate-bullying/'],
+    ['🤝','Dupla Exclusão Educacional','Álbum digital de figurinhas sobre inclusão e desigualdade na escola.','https://cincoregioes-star.github.io/dupla-exclusao-educacional/'],
+    ['⚖️','Álbum Direitos da Criança e do Adolescente (ECA)','Um direito por figurinha: o ECA explicado em álbum digital.','https://cincoregioes-star.github.io/album-direitos-eca/'],
     ['📚','MEGA ESTUDO','Portal gratuito de simulados para ENEM, concursos e profissões.','https://cincoregioes-star.github.io/mega-estudo/'],
     ['🌍','Pangeia','Exercícios interativos de Geografia do 6º ao 9º ano, alinhados à BNCC.','https://cincoregioes-star.github.io/pangeia/'],
     ['🌾','Fazenda Financeira – Cultivando o Futuro','Este jogo: educação financeira jogando, com fazenda, banco, seguro e escola.','https://cincoregioes-star.github.io/Fazenda_Alegre/']
   ],
-  links:[['💻','Todos os projetos no GitHub','https://github.com/cincoregioes-star']]
+  links:[['✉️','Contato: cincoregioes@gmail.com','mailto:cincoregioes@gmail.com'],['💻','Todos os projetos no GitHub','https://github.com/cincoregioes-star']]
 };
 function abrirCriador(){
   modalAtual='criador';const C=CRIADOR;
