@@ -205,6 +205,7 @@ body.visita #gearEsq{display:none!important}
 .pvila{position:absolute;transform:translate(-50%,-100%);pointer-events:none}.pvila img{display:block}
 .pvila .tx{position:absolute;left:50%;transform:translate(-50%,-50%) rotate(6deg);text-align:center;font-weight:900;color:#5a2e00;line-height:1.05;white-space:nowrap}
 #btnTeste,#btnZerar{display:block}
+.mbtn img[src^="foto-"]{border-radius:50%;object-fit:cover}
 
 .moedaVoa{position:fixed;left:0;top:0;height:30px;width:auto;z-index:70;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));will-change:transform}
 .pill.bate{animation:bate .28s ease-out}
@@ -2387,10 +2388,10 @@ function montarMenu(){
     mk('img-cesta.webp','','Loja','loja')+
     mk('ico-pedidos.webp','📋','Pedidos','pedidos',estado.nivel<2&&!estado.teste?2:0)+
     mk('img-trofeu1.webp','','Metas','conq',0,missoesProntas()||'')+
-    mk('ico-fazenda.webp','🌾','Fazenda','faz')+mk('ico-equipe.webp','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('ico-sede.webp','🏙️','Sede','sede')+mk('ico-distritos.webp','🏘️','Distritos','dist')+mk('ico-praia.webp','🏖️','Praia','praia')+mk('img-vaca.webp','','Pecuária','pec')+mk('ico-inventario.webp','📦','Inventário','inv',0,(estado.inv||[]).length||'')+mk('ico-ajuda.webp','❓','Ajuda','ajuda');
+    mk('ico-fazenda.webp','🌾','Fazenda','faz')+mk('ico-equipe.webp','👷','Equipe','equipe',estado.nivel<2&&!estado.teste?2:0)+mk('ico-sede.webp','🏙️','Sede','sede')+mk('ico-distritos.webp','🏘️','Distritos','dist')+mk('ico-praia.webp','🏖️','Praia','praia')+mk('img-vaca.webp','','Pecuária','pec')+mk('ico-inventario.webp','📦','Inventário','inv',0,(estado.inv||[]).length||'')+mk('ico-ajuda.webp','❓','Ajuda','ajuda')+mk('foto-criador.webp','👤','Criador','criador');
   M.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
     const f=b.dataset.f;
-    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='inv')abrirInventario();else if(f==='ajuda')abrirAjuda();else if(f==='praia')irPara(68,30,.7);else if(f==='pec')irPara(29,96,.55);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
+    if(f==='mercado')abrirMercado();else if(f==='loja')abrirLoja();else if(f==='pedidos'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 Encomendas abrem no nível 2');return;}abrirPedidos();}else if(f==='equipe'){if(estado.nivel<2&&!estado.teste){mostrar('🔒 A equipe abre no nível 2');return;}abrirEquipe();}else if(f==='inv')abrirInventario();else if(f==='ajuda')abrirAjuda();else if(f==='criador')abrirCriador();else if(f==='praia')irPara(68,30,.7);else if(f==='pec')irPara(29,96,.55);else if(f==='faz')irPara(13,11,1);else if(f==='sede')irPara(19.5,57,.75);else if(f==='dist')irPara(49,20,.65);else abrirConquistas();
   });
 }
 
@@ -2930,7 +2931,7 @@ function fazendaBot(b){
   const neg={b1:{nv:1},b3:{nv:b.nivel>=9?2:1}};Object.keys(neg).forEach(k=>Object.assign(neg[k],{caixa:0,vendas:0,custos:0,divida:0,un:0,dias:1,carga:{},ult:Date.now(),prox:Date.now()+DIA_MS}));
   return {v:1,nome:b.nome,nivel:b.nivel,lotes:ids,cant,comprados,slots,itensFixos:{},negocios:neg,ts:Date.now()};
 }
-const VERSAO_JOGO='22/12 · 42h';
+const VERSAO_JOGO='22/12 · 43h';
 const Soc={
   async iniciar(){
     const S=eu_().social;
@@ -3293,6 +3294,42 @@ function abrirAjuda(txt){
   inp.oninput=busca;inp.onkeydown=ev=>{if(ev.key==='Enter')busca();};$('ajBt').onclick=busca;
   if(txt){inp.value=txt;busca();}else mostra();
   setTimeout(()=>{try{inp.focus();}catch(e){}},50);
+}
+</script>
+<script>
+/* ================= PÁGINA DO CRIADOR ================= */
+const CRIADOR={
+  nome:'Prof. Carlos Tavares',
+  completo:'Carlos André Tavares de Lima',
+  local:'Beberibe · Ceará',
+  resumo:'Criador de jogos, álbuns, simulados e plataformas educacionais gratuitas para escolas públicas. Acredita que aprender pode ser divertido e que cada escola merece boas ferramentas digitais.',
+  curriculo:[
+    ['🏫','Piloto <b>Reino do Respeito</b> (combate ao bullying e ao cyberbullying) aprovado pela <b>Secretaria Municipal de Educação de Beberibe</b> em 9/12/2026, com implantação prevista para 2027 nas escolas Pedro de Queiróz Ferreira e Desembargador Pedro de Queiroz.'],
+    ['🎮','Autor de jogos educativos no estilo match-3 e fazenda, com álbuns de figurinhas, quizzes e painel para o professor.'],
+    ['📝','Criador de simulados gratuitos para o ENEM, concursos e profissões (<b>MEGA ESTUDO</b>) e de atividades de Geografia alinhadas à BNCC (<b>Pangeia</b>).'],
+    ['🏙️','Participação na revisão do <b>Plano Diretor (PDM) de Beberibe</b>.'],
+    ['🎓','Projetos registrados como <b>extensão universitária</b> (UniBF).']
+  ],
+  formacao:['3 graduações (2 concluídas e 1 em andamento)','5 pós-graduações (3 concluídas e 2 em andamento)','Atualizado em dezembro de 2026'],
+  projetos:[
+    ['🛡️','Reino do Respeito · Edição Aventura','Jogo de combinar peças com 200 fases sobre respeito, empatia e combate ao bullying.','https://cincoregioes-star.github.io/Reino-do-Respeito-Edicao-Aventura/'],
+    ['📖','Álbum Combate ao Bullying e ao Cyberbullying','Álbum digital com aulas, quizzes e figurinhas para trabalhar a cultura de paz na escola.','https://cincoregioes-star.github.io/album-reino-do-respeito/'],
+    ['📚','MEGA ESTUDO','Portal gratuito de simulados para ENEM, concursos e profissões.','https://cincoregioes-star.github.io/mega-estudo/'],
+    ['🌍','Pangeia','Exercícios interativos de Geografia do 6º ao 9º ano, alinhados à BNCC.','https://cincoregioes-star.github.io/pangeia/'],
+    ['🌾','Fazenda Financeira – Cultivando o Futuro','Este jogo: educação financeira jogando, com fazenda, banco, seguro e escola.','https://cincoregioes-star.github.io/Fazenda_Alegre/']
+  ],
+  links:[['💻','Todos os projetos no GitHub','https://github.com/cincoregioes-star']]
+};
+function abrirCriador(){
+  modalAtual='criador';const C=CRIADOR;
+  let h='<div style="text-align:center"><img src="foto-criador.webp" alt="" onerror="this.style.display=\'none\'" style="width:130px;height:130px;border-radius:50%;object-fit:cover;border:5px solid #e0a020;box-shadow:0 4px 10px #0004"><h3 style="margin:8px 0 0">'+C.nome+'</h3><div style="font-size:13px;color:#7a4a10">'+C.completo+' • '+C.local+'</div></div>'+
+   '<p style="margin:10px 0;font-size:14px">'+C.resumo+'</p>'+
+   '<h3>📄 Currículo</h3>'+C.curriculo.map(x=>'<p style="margin:6px 0;font-size:13.5px">'+x[0]+' '+x[1]+'</p>').join('')+
+   '<h3>🎓 Formação</h3><ul style="margin:4px 0 8px 20px;font-size:13.5px">'+C.formacao.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
+   '<h3>🔗 Projetos para escolas</h3>'+C.projetos.map(p=>'<a href="'+p[3]+'" target="_blank" rel="noopener" style="display:block;text-decoration:none;color:inherit;margin:6px 0;padding:8px 10px;background:#fff1c7;border:2px solid #e0a020;border-radius:12px"><b>'+p[0]+' '+p[1]+'</b><br><small>'+p[2]+'</small><br><small style="color:#2a6cb5;font-weight:900">Abrir ↗</small></a>').join('')+
+   C.links.map(l=>'<a href="'+l[2]+'" target="_blank" rel="noopener" class="grande" style="display:block;text-align:center;text-decoration:none;margin-top:8px">'+l[0]+' '+l[1]+'</a>').join('');
+  abrirModal(I3('foto-criador.webp','👤','ib')+' Sobre o criador',h);
+  const im=document.querySelector('#mtit img.i3');if(im)im.style.cssText='height:30px;width:30px;border-radius:50%;object-fit:cover';
 }
 </script>
 </body>
