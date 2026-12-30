@@ -65,8 +65,9 @@ Adicione `?teste=1` ao endereço para mostrar o botão de 1.000.000 de moedas no
 ## ✏️ Nome na placa
 Toque no seu nome no canto superior esquerdo (ou na placa grande da fazenda) para mudar o nome. Só letras, números, espaço, ponto, traço e sublinhado são aceitos. A placa usa a fonte cursiva Dancing Script, que já vem junto do jogo (pasta `fonts`).
 
-## 🎨 Créditos
-Arte 3D gerada com Flow. Fonte Dancing Script (licença SIL OFL). Jogo e projeto: Prof. Carlos Tavares, Beberibe (CE).
+## 🎨 Criador
+
+Prof. Carlos Tavares, Beberibe (CE).
 
 
 ## ⏳ Tempo de cultivo (tempo real)

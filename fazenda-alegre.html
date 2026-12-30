@@ -231,7 +231,7 @@ body.visita #gearEsq{display:none!important}
   <div class="guia"><img src="img-motorista.webp" alt="Caminhoneiro"><div class="balao">Oi, fazendeiro! Plante, colha e guarde no celeiro. Depois venda no mercado e eu levo no trem! 🚚</div></div>
   <p>Comece pequeno: plante, regue, colha e venda no mercado 🏪. Suba de nível para abrir lotes, animais, fábricas, o banco e a escola financeira na 🛒 Loja. Arraste para mover, use + / − ou a rodinha para zoom.</p>
   <div id="boxNomeIntro"><div id="lblNomeIntro">Como você se chama?</div><input id="inNomeIntro" maxlength="20" placeholder="Seu nome" autocomplete="off" spellcheck="false"></div>
-  <button id="btnJogar">▶ JOGAR</button>
+  <button id="btnJogar">▶ JOGAR</button><div style="font:600 13px/1.4 system-ui,sans-serif;opacity:.85;margin-top:10px;text-align:center">Criador: Prof. Carlos Tavares</div>
 </div>
 
 <div id="topo">
@@ -349,7 +349,7 @@ function fmtLongo(s){s=Math.max(0,Math.round(s));
   if(s>=3600){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h+' h'+(m?' '+m+' min':'');}
   if(s>=60){const m=Math.floor(s/60),x=s%60;return m+' min'+(x&&m<10?' '+x+' s':'');}
   return s+' s';}
-/* ---- ícones 3D: usa a imagem do Flow; se o arquivo não existir, cai no emoji ---- */
+/* ---- ícones 3D: usa a imagem; se o arquivo não existir, cai no emoji ---- */
 function I3(f,e,cls){return f?'<img src="'+f+'" alt="" class="i3 '+(cls||'')+'" data-e="'+(e||'')+'" onerror="vtEmoji(this)" draggable="false">':(e||'');}
 function vtEmoji(im){const sp=document.createElement('span');sp.className='ei3';sp.textContent=im.dataset.e||'';im.replaceWith(sp);}
 const E3D={'🪙':'ico-moeda.webp','💧':'ico-agua.webp','💎':'ico-joia.webp'};
